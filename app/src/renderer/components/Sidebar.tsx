@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { FileEntry } from '@shared/types'
 
 interface Props {
@@ -37,7 +37,32 @@ export function Sidebar(props: Props) {
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [renameVal, setRenameVal] = useState('')
-  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [menuFor, setMenuFor] = useState<{ path: string; x: number; y: number } | null>(null)
+  const menuNode = useRef<HTMLDivElement>(null)
+  const menuOwner = useRef<HTMLElement | null>(null)
+
+  useEffect(() => { setMenuFor(null); setCreating(null); setRenaming(null) }, [props.folder, props.tab, props.config.sidebarVisible])
+
+  useEffect(() => {
+    if (!menuFor) return
+    menuNode.current?.querySelector('button')?.focus({ preventScroll: true })
+    const outside = (e: PointerEvent) => {
+      if (!menuNode.current?.contains(e.target as Node)) setMenuFor(null)
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setMenuFor(null)
+        menuOwner.current?.focus({ preventScroll: true })
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [menuFor])
 
   const toggle = async (e: FileEntry) => {
     if (!e.isDir) { props.onOpenFile(e.path); return }
@@ -71,9 +96,23 @@ export function Sidebar(props: Props) {
         <div key={e.path}>
           <div
             className={'konai-file-row' + (e.isDir ? ' dir' : '') + (props.activePath === e.path ? ' active' : '')}
+            role="button" tabIndex={renaming === e.path ? -1 : 0}
+            aria-expanded={e.isDir ? isOpen : undefined}
+            aria-current={props.activePath === e.path ? 'page' : undefined}
             style={{ paddingLeft: 10 + depth * 12 }}
             onClick={() => toggle(e)}
-            onContextMenu={(ev) => { ev.preventDefault(); setMenuFor(e.path) }}
+            onKeyDown={(ev) => {
+              if (ev.target !== ev.currentTarget) return
+              if (ev.key === 'Enter' || ev.key === ' ' || (e.isDir && ((ev.key === 'ArrowRight' && !isOpen) || (ev.key === 'ArrowLeft' && isOpen)))) {
+                ev.preventDefault(); void toggle(e)
+              }
+            }}
+            onContextMenu={(ev) => {
+              ev.preventDefault()
+              const r = ev.currentTarget.getBoundingClientRect()
+              menuOwner.current = ev.currentTarget
+              setMenuFor({ path: e.path, x: ev.clientX || r.left + 8, y: ev.clientY || r.bottom })
+            }}
             title={e.path}
           >
             <span>{e.isDir ? (isOpen ? '▾' : '▸') : '‹›'}</span>
@@ -87,13 +126,15 @@ export function Sidebar(props: Props) {
             )}
             <span className="meta">{e.isDir ? '' : fmtTime(e.mtime)}</span>
           </div>
-          {menuFor === e.path ? (
-            <div className="konai-menu-dropdown" style={{ position: 'fixed', left: 120, top: 120, zIndex: 900 }}>
-              {!e.isDir ? <div className="konai-menu-row" onClick={() => { props.onOpenFile(e.path); setMenuFor(null) }}><span className="konai-menu-label">打开</span></div> : null}
-              <div className="konai-menu-row" onClick={() => { setCreating('file'); setMenuFor(null) }}><span className="konai-menu-label">新建文件</span></div>
-              <div className="konai-menu-row" onClick={() => { setCreating('folder'); setMenuFor(null) }}><span className="konai-menu-label">新建文件夹</span></div>
-              <div className="konai-menu-row" onClick={() => { setRenaming(e.path); setRenameVal(e.name); setMenuFor(null) }}><span className="konai-menu-label">重命名</span></div>
-              <div className="konai-menu-row" onClick={() => { props.onDelete([e.path]); setMenuFor(null) }}><span className="konai-menu-label">删除</span></div>
+          {menuFor?.path === e.path ? (
+            <div ref={menuNode} className="konai-menu-dropdown konai-file-menu" role="group" aria-label={e.name}
+              style={{ left: Math.max(4, Math.min(menuFor.x, window.innerWidth - 168)), top: Math.max(4, Math.min(menuFor.y, window.innerHeight - (e.isDir ? 148 : 180))) }}
+              onBlur={(ev) => { if (ev.relatedTarget && !ev.currentTarget.contains(ev.relatedTarget as Node)) setMenuFor(null) }}>
+              {!e.isDir ? <button type="button" className="konai-menu-row" onClick={() => { props.onOpenFile(e.path); setMenuFor(null) }}>打开</button> : null}
+              <button type="button" className="konai-menu-row" onClick={() => { setCreating('file'); setMenuFor(null) }}>新建文件</button>
+              <button type="button" className="konai-menu-row" onClick={() => { setCreating('folder'); setMenuFor(null) }}>新建文件夹</button>
+              <button type="button" className="konai-menu-row" onClick={() => { setRenaming(e.path); setRenameVal(e.name); setMenuFor(null) }}>重命名</button>
+              <button type="button" className="konai-menu-row" onClick={() => { props.onDelete([e.path]); setMenuFor(null) }}>删除</button>
             </div>
           ) : null}
           {e.isDir && isOpen ? renderEntries(kids || [], depth + 1) : null}
@@ -104,19 +145,19 @@ export function Sidebar(props: Props) {
 
   return (
     <div className={'konai-sidebar' + (props.config.sidebarVisible ? '' : ' hidden')} style={{ ['--konai-sidebar-width' as any]: (props.config.sidebarWidth || 260) + 'px' }}>
-      <div className="konai-sidebar-tabs">
-        <div className={'konai-sidebar-tab' + (props.tab === 'file' ? ' active' : '')} onClick={() => props.onTab('file')}>文件</div>
-        <div className={'konai-sidebar-tab' + (props.tab === 'outline' ? ' active' : '')} onClick={() => props.onTab('outline')}>大纲</div>
+      <div className="konai-sidebar-tabs" role="group" aria-label="侧栏视图">
+        <button type="button" aria-pressed={props.tab === 'file'} className={'konai-sidebar-tab' + (props.tab === 'file' ? ' active' : '')} onClick={() => props.onTab('file')}>文件</button>
+        <button type="button" aria-pressed={props.tab === 'outline'} className={'konai-sidebar-tab' + (props.tab === 'outline' ? ' active' : '')} onClick={() => props.onTab('outline')}>大纲</button>
       </div>
       {props.tab === 'file' ? (
         <>
-          <div className="konai-sidebar-tools">
+          {props.folder && <div className="konai-sidebar-tools">
             <button className="konai-icon-btn" title="上级目录" onClick={() => { if (props.folder) props.onNavigate(props.folder.replace(/[\\/][^\\/]*$/, '')) }}>↑</button>
             <button className="konai-icon-btn" title="新建文件" onClick={() => setCreating('file')}>＋文件</button>
             <button className="konai-icon-btn" title="新建文件夹" onClick={() => setCreating('folder')}>＋夹</button>
             <span className="spacer" />
             <button className="konai-icon-btn" title="刷新" onClick={props.onRefresh}>⟳</button>
-          </div>
+          </div>}
           {creating ? (
             <div style={{ padding: 6 }}>
               <input className="konai-input" autoFocus placeholder={creating === 'file' ? '文件名.md' : '文件夹名'} value={name}
@@ -125,15 +166,18 @@ export function Sidebar(props: Props) {
             </div>
           ) : null}
           <div className="konai-file-list">
-            {props.folder ? renderEntries(props.files, 0) : <div className="konai-empty">尚未打开文件夹<br />使用 文件 → 打开文件夹</div>}
+            {props.folder ? renderEntries(props.files, 0) : <div className="konai-empty"><button className="konai-btn" onClick={async () => {
+              const folder = await window.konai.app.pickFolder()
+              if (folder) props.onNavigate(folder)
+            }}>打开文件夹…</button></div>}
           </div>
         </>
       ) : (
         <div className="konai-outline-list">
           {props.outline.length ? props.outline.map((o) => (
-            <div key={o.id + o.line} className={'konai-outline-item konai-outline-h' + o.level} onClick={() => props.onJumpLine(o.line)} title={o.text}>
+            <button type="button" key={o.id + o.line} className={'konai-outline-item konai-outline-h' + o.level} onClick={() => props.onJumpLine(o.line)} title={o.text}>
               {o.text}
-            </div>
+            </button>
           )) : <div className="konai-empty">无标题</div>}
         </div>
       )}

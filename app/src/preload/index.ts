@@ -8,11 +8,23 @@ const on = (channel: string, cb: (payload: any) => void) => {
   return () => ipcRenderer.removeListener(channel, listener)
 }
 
+const pendingFiles: string[] = []
+let openDocument: ((path: string) => void) | undefined
+ipcRenderer.on('konai:openFile', (_event, path: string) => {
+  if (openDocument) openDocument(path)
+  else pendingFiles.push(path)
+})
+
 const api = {
-  invoke,
+  onCloseRequested: (cb: () => void) => on('konai:closeRequested', cb),
   onFsEvent: (cb: any) => on('konai:fsEvent', cb),
   onConfig: (cb: any) => on('konai:config', cb),
-  onOpenFile: (cb: any) => on('konai:openFile', cb),
+  onOpenFile: (cb: (path: string) => void) => {
+    openDocument = cb
+    for (const path of pendingFiles.splice(0)) cb(path)
+    ipcRenderer.send('konai:rendererReady')
+    return () => { if (openDocument === cb) openDocument = undefined }
+  },
   onThemeChanged: (cb: any) => on('konai:themeChanged', cb),
 
   config: {
@@ -22,7 +34,8 @@ const api = {
   fs: {
     listDir: (path: string) => invoke('fs:listDir', path),
     openFile: (path: string) => invoke('fs:openFile', path),
-    saveFile: (path: string, text: string) => invoke('fs:saveFile', path, text),
+    saveFile: (path: string, text: string, expectedText?: string, previousPath?: string) => invoke('fs:saveFile', path, text, expectedText, previousPath),
+    storePastedImage: (path: string, bytes: Uint8Array, mime: string) => invoke('fs:storePastedImage', path, bytes, mime),
     newFile: (dir: string, name: string) => invoke('fs:newFile', dir, name),
     newFolder: (dir: string, name: string) => invoke('fs:newFolder', dir, name),
     rename: (oldPath: string, newPath: string) => invoke('fs:rename', oldPath, newPath),
@@ -30,7 +43,8 @@ const api = {
     trash: (paths: string[]) => invoke('fs:trash', paths),
     undoTrash: (undoId: string) => invoke('fs:undoTrash', undoId),
     emptyTrash: () => invoke('fs:emptyTrash'),
-    saveDraft: (path: string, text: string) => invoke('fs:saveDraft', path, text),
+    saveDraft: (key: string, text: string, meta?: {path: string; name: string; savedText: string; lineEnding: 'LF'|'CRLF'; mtime: number}) => invoke('fs:saveDraft', key, text, meta),
+    listRecoveryDrafts: () => invoke('fs:listRecoveryDrafts'),
     listDrafts: () => invoke('fs:listDrafts'),
     readDraft: (path: string) => invoke('fs:readDraft', path),
     clearDraft: (path: string) => invoke('fs:clearDraft', path),
@@ -51,6 +65,10 @@ const api = {
     detectPandoc: () => invoke('export:detectPandoc'),
   },
   app: {
+    paste: () => invoke('app:paste'),
+    nativeCaption: process.platform === 'win32',
+    setCaptionColors: (background: string, foreground: string) => invoke('app:setCaptionColors', background, foreground),
+    finishClose: () => invoke('app:finishClose'),
     pickFolder: () => invoke('app:pickFolder'),
     pickFile: (filters: any[]) => invoke('app:pickFile', filters),
     showSaveDialog: (opts: any) => invoke('app:showSaveDialog', opts),
@@ -58,6 +76,9 @@ const api = {
     confirm: (message: string, detail?: string) => invoke('app:confirm', message, detail),
     setWindowStyle: (style: string) => invoke('app:setWindowStyle', style),
     setZoom: (factor: number) => invoke('app:setZoom', factor),
+    printHtml: (html: string) => invoke('app:printHtml', html),
+    userDataPath: () => invoke('app:userDataPath'),
+    readTextIfExists: (p: string) => invoke('app:readTextIfExists', p),
     windowAction: (action: string) => invoke('app:windowAction', action),
     newWindow: (file?: string) => invoke('app:newWindow', file),
     openInNewWindow: (file: string) => invoke('app:openInNewWindow', file),
@@ -66,7 +87,7 @@ const api = {
     setTitle: (title: string) => invoke('app:setTitle', title),
     theme: () => invoke('app:theme'),
     screen: () => invoke('app:screen'),
-    getPath: (p: string) => (webUtils ? webUtils.getPathForFile({ path: p } as any) : p),
+    getPath: (file: File) => webUtils.getPathForFile(file),
   },
   shell: {
     openExternal: (target: string) => invoke('shell:openExternal', target),

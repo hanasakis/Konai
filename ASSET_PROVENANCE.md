@@ -7,8 +7,10 @@
 
 | 资产 | 来源 | 作者 | 许可证 | 说明 |
 | --- | --- | --- | --- | --- |
-| `app/build/icon.png` / `icon.ico` | 项目自绘（`scripts/build-icons.mjs` 用 Pillow 生成） | Konai Project | MIT（项目自有） | 圆角方形渐变底 + 白色 K，原创 |
+| [草莓图标源文件](app/build/icon.svg) / `icon.png` / `icon.ico` | 项目原创，手绘曲线与程序生成的纸纹 | Konai Project | MIT（项目自有） | 正面的粉红草莓、嫩绿叶冠、奶油色贴纸边。仅参考用户提供的插画风格，没有嵌入参考图片、字体或第三方图形。 |
 | 文件树/菜单/状态栏等 UI 图标 | Unicode 符号或 CSS 绘制 | Konai Project | MIT | 未使用图标字体 |
+
+> 2026-12-02：用正面朝向、居中果尖的草莓取代倾斜的笔尖造型。在 `app` 下运行 `npm run icons`，通过项目已有的 Electron 从同一份 SVG 生成 16、24、32、48、64、128、256 像素 PNG、多尺寸 Windows ICO 和[浅色与深色底预览](app/build/icon-preview.png)。32 像素以下（含）简化纸纹并加深果籽。
 
 ## 2. 主题
 

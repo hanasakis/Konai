@@ -1,8 +1,11 @@
 
 import { create } from 'zustand'
-import { Config, DEFAULT_CONFIG, FileEntry, DocSnapshot } from '@shared/types'
+import { Config, DEFAULT_CONFIG, FileEntry, DocSnapshot } from '../shared/types'
 
 export interface DocState {
+  id: string
+  version: number
+  legacyDraftKey?: string
   path: string
   name: string
   text: string
@@ -14,11 +17,11 @@ export interface DocState {
 }
 
 export function docFromSnapshot(s: DocSnapshot): DocState {
-  return { path: s.path, name: s.name, text: s.text, savedText: s.text, mtime: s.mtime, dirty: false, encoding: s.encoding, lineEnding: s.lineEnding }
+  return { ...s, id: crypto.randomUUID(), version: 0, savedText: s.text, dirty: false }
 }
 
 export function untitledDoc(): DocState {
-  return { path: '', name: '未命名.md', text: '', savedText: '', mtime: 0, dirty: true, encoding: 'utf-8', lineEnding: 'LF' }
+  return { id: crypto.randomUUID(), version: 0, path: '', name: '未命名.md', text: '', savedText: '', mtime: 0, dirty: false, encoding: 'utf-8', lineEnding: 'LF' }
 }
 
 interface AppState {
@@ -69,8 +72,8 @@ export const useStore = create<AppState>((set, get) => ({
   files: [],
   setFiles: (files) => set({ files }),
 
-  tabs: [],
-  activeTab: -1,
+  tabs: [untitledDoc()],
+  activeTab: 0,
   setTabs: (tabs) => set({ tabs, activeTab: tabs.length ? Math.min(get().activeTab < 0 ? 0 : get().activeTab, tabs.length - 1) : -1 }),
   setActiveTab: (activeTab) => set({ activeTab }),
   updateTab: (i, patch) => set({ tabs: get().tabs.map((t, idx) => (idx === i ? { ...t, ...patch } : t)) }),

@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react'
+import { version as appVersion } from '../../../package.json'
 import { Config } from '@shared/types'
 import { THEMES } from '../theme/theme'
 import { buildExportHtml, exportCss } from '../export'
@@ -80,8 +81,8 @@ export function PreferencesDialog(props: { config: Config; onClose: () => void; 
   )
 }
 
-export function ExportDialog(props: { text: string; title: string; theme: string; dark: boolean; docDir: string; onClose: () => void; onToast: (s: string) => void }) {
-  const [format, setFormat] = useState<'html' | 'htmlPlain' | 'pdf' | 'docx' | 'image'>('pdf')
+export function ExportDialog(props: { text: string; title: string; theme: string; dark: boolean; docDir: string; initialFormat?: 'html' | 'htmlPlain' | 'pdf' | 'docx' | 'image'; onClose: () => void; onToast: (s: string) => void }) {
+  const [format, setFormat] = useState<'html' | 'htmlPlain' | 'pdf' | 'docx' | 'image'>(props.initialFormat || 'pdf')
   const [pageSize, setPageSize] = useState('A4')
   const [margin, setMargin] = useState({ top: 20, bottom: 20, left: 18, right: 18 })
   const [header, setHeader] = useState('')
@@ -240,12 +241,29 @@ export function AboutDialog(props: { onClose: () => void }) {
     <Shell title="关于 Konai" onClose={props.onClose} foot={<button className="konai-btn primary" onClick={props.onClose}>确定</button>}>
       <div style={{ lineHeight: 1.9 }}>
         <div style={{ fontSize: 20, fontWeight: 700 }}>Konai</div>
-        <div>版本 1.0.0（Windows x64）</div>
+        <div>版本 {appVersion}（Windows x64）</div>
         <div>一个完全免费、无激活、无遥测的 Markdown 编辑器。</div>
         <div style={{ color: 'var(--konai-text-muted)', fontSize: 12, marginTop: 10 }}>
           本程序为净室实现，未使用任何第三方商业软件的图标、主题、字体或代码。
         </div>
       </div>
+    </Shell>
+  )
+}
+
+const EMOJIS: string[] = [
+  '😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','😘','😗','😙','😚','😋','😛','😜','😝','🤑','🤗','🤓','😎','🤡','🤠','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤫','🤭','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤏','💪','✍️','🙏','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','💞','💓','💗','💖','💘','💝','⭐','🌟','✨','⚡','🔥','🌈','☀️','🌙','☁️','☕','🍵','🍺','🍕','🍔','🍟','🍎','🍌','🍒','🍓','🍑','🍰','🎂','🎁','🎈','🎉','🎊','🚀','✈️','🚗','🚌','🚆','🚢','🚲','🏠','🏢','🏥','🏫','📖','📚','📝','📌','📎','✏️','🖊️','📐','🔍','💡','🔒','🔑','⚙️','🔗','✅','❌','⚠️','❗','❓','💯','♻️','🈚','🆗','📌','🔔','🎯','💬','📊','📈','📉','🗂️','📅','⏰','💻','⌨️','🖥️','📱','🔋','💾','📷','🎬','🎧','🔊','🎵','🎶','🧩','♟️','🎮','🐱','🐶','🐼','🦊','🦁','🐸','🐧','🌸','🍀','🌿','🌱','🍁','🌵','🌴','🌲',
+]
+
+export function EmojiDialog(props: { onClose: () => void; onPick: (emoji: string) => void }) {
+  return (
+    <Shell title="插入 Emoji" onClose={props.onClose} wide foot={<button className="konai-btn" onClick={props.onClose}>关闭</button>}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 4, maxHeight: '52vh', overflow: 'auto' }}>
+        {EMOJIS.map((e) => (
+          <button key={e} className="konai-btn" style={{ padding: '6px 0', fontSize: 18 }} onClick={() => { props.onPick(e); props.onClose() }}>{e}</button>
+        ))}
+      </div>
+      <div className="konai-hint">点击插入到光标处。</div>
     </Shell>
   )
 }

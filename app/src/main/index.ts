@@ -1,48 +1,81 @@
 
 import { app, BrowserWindow, ipcMain, dialog, protocol, shell, screen, nativeTheme } from 'electron'
-import { join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { join, resolve, dirname, basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync, mkdirSync, statSync } from 'node:fs'
+import { isDocumentFile } from '@shared/documentFiles'
 import {
   listDir, readFileSnapshot, writeFileAtomic, newFile, newFolder, renamePath, movePaths,
-  trashPaths, undoTrash, watchWorkspace, unwatchWorkspace, saveDraft, listDrafts, readDraft, clearDraft,
+  trashPaths, undoTrash, watchWorkspace, saveDraft, listDrafts, readDraft, clearDraft,
   draftsDir, emptyTrashBackup,
 } from './fs'
 import { loadConfig, getConfig, saveConfig, addRecentFile, addRecentFolder, confDir } from './config'
 import { quickOpen, globalSearch } from './search'
-import { printPdf, writeTextFile, detectPandoc, captureImage, exportDocx, openPath, showItemInFolder, openExternal, trashPath } from './export'
+import { copyPastedImages, storePastedImage } from './pastedImages'
+import { printPdf, printHtml, writeTextFile, detectPandoc, captureImage, exportDocx, openPath, showItemInFolder, openExternal, withExportHtml } from './export'
 import { DocSnapshot, ExportPdfOptions, ExportDocxOptions, ExportImageOptions, Config } from '@shared/types'
 
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
 let mainWindow: BrowserWindow | null = null
-let initialFile: string | null = null
 const openFiles = new Set<string>()
+const readyWindows = new WeakSet<BrowserWindow>()
+const canClose = new WeakSet<BrowserWindow>()
+const fileQueue = new WeakMap<BrowserWindow, string[]>()
+let recoveryOffered = false
+// Electron's --user-data-dir can still isolate an individual test run.
+if (app.getVersion().includes('-') && !app.commandLine.hasSwitch('user-data-dir')) {
+  const profile = join(app.getPath('appData'), 'Konai Preview')
+  mkdirSync(profile, { recursive: true })
+  app.setPath('userData', profile)
+}
+function filesFromArgs(args: string[], cwd: string): string[] {
+  return args.filter(a => !a.startsWith('-') && isDocumentFile(a)).map(a => resolve(cwd, a))
+    .filter(p => { try { return statSync(p).isFile() } catch { return false } })
+}
+function deliverFile(win: BrowserWindow, path: string) {
+  if (readyWindows.has(win)) win.webContents.send('konai:openFile', path)
+  else fileQueue.get(win)?.push(path)
+}
 
 function createWindow(file?: string): BrowserWindow {
   const cfg = getConfig()
+  const dark = cfg.followSystemTheme ? nativeTheme.shouldUseDarkColors : cfg.theme === 'night'
+  const background = dark ? '#202523' : '#fdfefd'
   const win = new BrowserWindow({
     width: 1360,
     height: 900,
     minWidth: 760,
     minHeight: 480,
     title: 'Konai',
-    backgroundColor: cfg.followSystemTheme && nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#ffffff',
-    icon: join(__dirname, '../../build/icon.png'),
+    backgroundColor: background,
+    ...(process.platform === 'win32' ? {
+      titleBarStyle: 'hidden' as const,
+      titleBarOverlay: { height: 44, color: background, symbolColor: dark ? '#e1e6df' : '#272e2b' },
+    } : {}),
+    icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../build/icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       webviewTag: false,
     },
   })
+  fileQueue.set(win, file ? [file] : [])
+  if (!mainWindow) mainWindow = win
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
   if (DEV_URL) win.loadURL(DEV_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
-  win.on('closed', () => { if (mainWindow === win) mainWindow = null })
-  win.webContents.on('did-finish-load', () => {
-    if (file) win.webContents.send('konai:openFile', file)
+  win.on('close', event => {
+    if (readyWindows.has(win) && !canClose.has(win) && !win.webContents.isCrashed()) {
+      event.preventDefault()
+      win.webContents.send('konai:closeRequested')
+    }
   })
+  win.on('closed', () => { if (mainWindow === win) mainWindow = BrowserWindow.getAllWindows().find(w => fileQueue.has(w) && w !== win) ?? null })
   return win
 }
 
@@ -52,6 +85,21 @@ function sendToRenderer(channel: string, payload?: unknown): void {
 }
 
 function registerIpc(): void {
+  ipcMain.on('konai:rendererReady', event => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || !fileQueue.has(win)) return
+    readyWindows.add(win)
+    for (const path of fileQueue.get(win)!.splice(0)) deliverFile(win, path)
+  })
+  ipcMain.handle('app:finishClose', event => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (win && fileQueue.has(win)) { canClose.add(win); setImmediate(() => { if (!win.isDestroyed()) win.close() }) }
+  })
+  ipcMain.handle('fs:listRecoveryDrafts', event => {
+    if (recoveryOffered || event.sender !== mainWindow?.webContents) return []
+    recoveryOffered = true
+    return listDrafts()
+  })
   ipcMain.handle('config:load', () => getConfig())
   ipcMain.handle('config:save', (_e, patch: Partial<Config>) => saveConfig(patch))
 
@@ -62,9 +110,10 @@ function registerIpc(): void {
     addRecentFile(path, snap.name)
     return snap
   })
-  ipcMain.handle('fs:saveFile', (_e, path: string, text: string) => {
-    const mtime = writeFileAtomic(path, text)
-    clearDraft(path)
+  ipcMain.handle('fs:storePastedImage', (_e, path: string, bytes: Uint8Array, mime: string) => storePastedImage(path, bytes, mime))
+  ipcMain.handle('fs:saveFile', async (_e, path: string, text: string, expectedText?: string, previousPath?: string) => {
+    if (previousPath) await copyPastedImages(previousPath, path, text)
+    const mtime = writeFileAtomic(path, text, expectedText)
     return { mtime }
   })
   ipcMain.handle('fs:newFile', (_e, dir: string, name: string) => newFile(dir, name))
@@ -75,7 +124,7 @@ function registerIpc(): void {
   ipcMain.handle('fs:undoTrash', (_e, undoId: string) => undoTrash(undoId))
   ipcMain.handle('fs:emptyTrash', () => { emptyTrashBackup(); return { ok: true } })
 
-  ipcMain.handle('fs:saveDraft', (_e, path: string, text: string) => { saveDraft(path, text); return { ok: true } })
+  ipcMain.handle('fs:saveDraft', (_e, key: string, text: string, meta?: Parameters<typeof saveDraft>[2]) => { saveDraft(key, text, meta); return { ok: true } })
   ipcMain.handle('fs:listDrafts', () => listDrafts())
   ipcMain.handle('fs:readDraft', (_e, path: string) => readDraft(path))
   ipcMain.handle('fs:clearDraft', (_e, path: string) => { clearDraft(path); return { ok: true } })
@@ -86,19 +135,15 @@ function registerIpc(): void {
 
   ipcMain.handle('export:writeHtml', (_e, path: string, html: string) => { writeTextFile(path, html); return { path } })
   ipcMain.handle('export:pdf', async (_e, opts: ExportPdfOptions, bookmarks: Array<{ title: string; page: number }>, html: string) => {
-    const tmp = join(app.getPath('temp'), 'konai-export-' + Date.now() + '.html')
-    writeTextFile(tmp, html)
-    const res = await printPdf(tmp, opts, bookmarks)
-    return res
+    return withExportHtml(html, tmp => printPdf(tmp, opts, bookmarks))
   })
   ipcMain.handle('export:docx', async (_e, opts: ExportDocxOptions) => exportDocx(opts))
   ipcMain.handle('export:image', async (_e, opts: ExportImageOptions, html: string) => {
-    const tmp = join(app.getPath('temp'), 'konai-img-' + Date.now() + '.html')
-    writeTextFile(tmp, html)
-    return captureImage(tmp, opts.path, opts.width, opts.height)
+    return withExportHtml(html, tmp => captureImage(tmp, opts.path, opts.width, opts.height))
   })
   ipcMain.handle('export:detectPandoc', () => detectPandoc())
 
+  ipcMain.handle('app:paste', (e) => { e.sender.paste() })
   ipcMain.handle('app:pickFolder', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
     return r.canceled ? null : r.filePaths[0]
@@ -111,12 +156,12 @@ function registerIpc(): void {
     const r = await dialog.showSaveDialog(opts || {})
     return r.canceled ? null : r.filePath
   })
-  ipcMain.handle('app:showMessageBox', async (_e, opts: any) => {
-    const r = await dialog.showMessageBox(mainWindow || BrowserWindow.getFocusedWindow() || new BrowserWindow({ show: false }), opts || {})
+  ipcMain.handle('app:showMessageBox', async (e, opts: any) => {
+    const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender)!, opts || {})
     return r.response
   })
-  ipcMain.handle('app:confirm', async (_e, message: string, detail?: string) => {
-    const r = await dialog.showMessageBox(mainWindow || BrowserWindow.getFocusedWindow() || new BrowserWindow({ show: false }), {
+  ipcMain.handle('app:confirm', async (e, message: string, detail?: string) => {
+    const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender)!, {
       type: 'question', buttons: ['取消', '确定'], defaultId: 1, cancelId: 0, message, detail,
     })
     return r.response === 1
@@ -128,7 +173,7 @@ function registerIpc(): void {
   ipcMain.handle('shell:openConfFolder', () => { openPath(confDir()); return { ok: true } })
   ipcMain.handle('shell:openThemeFolder', () => {
     const dir = join(app.getPath('userData'), 'themes')
-    if (!existsSync(dir)) return { ok: false }
+    mkdirSync(dir, {recursive: true})
     openPath(dir)
     return { ok: true }
   })
@@ -140,76 +185,92 @@ function registerIpc(): void {
     else win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#ffffff')
     return { ok: true }
   })
-  ipcMain.handle('app:setZoom', (_e, factor: number) => {
-    const win = mainWindow
+  ipcMain.handle('app:printHtml', async (_e, html: string) => printHtml(html))
+  ipcMain.handle('app:userDataPath', () => app.getPath('userData'))
+  ipcMain.handle('app:readTextIfExists', (_e, p: string) => {
+    const path = resolve(p)
+    if (dirname(path) !== join(app.getPath('userData'), 'themes') || !/\.user\.css$/i.test(basename(path))) return null
+    try { return readFileSync(path, 'utf8') } catch { return null }
+  })
+  ipcMain.handle('app:setZoom', (e, factor: number) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
     if (win) win.webContents.setZoomFactor(Math.min(3, Math.max(0.5, factor)))
     return { ok: true }
   })
-  ipcMain.handle('app:windowAction', (_e, action: string) => {
-    const win = mainWindow
+  ipcMain.handle('app:windowAction', (e, action: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
     if (!win) return { ok: true }
     if (action === 'minimize') win.minimize()
     else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize()
     else if (action === 'close') win.close()
     else if (action === 'fullscreen') win.setFullScreen(!win.isFullScreen())
-    else if (action === 'alwaysOnTop') win.setAlwaysOnTop(!win.isAlwaysOnTop())
     return { ok: true }
   })
   ipcMain.handle('app:newWindow', (_e, file?: string) => { createWindow(file); return { ok: true } })
   ipcMain.handle('app:openInNewWindow', (_e, file: string) => { createWindow(file); return { ok: true } })
   ipcMain.handle('app:checkUpdates', async () => {
     try {
-      const res = await fetch('https://api.github.com/repos/konai/konai/releases/latest', { headers: { 'User-Agent': 'konai' } })
+      const res = await fetch('https://api.github.com/repos/hanasakis/Konai/releases/latest', { headers: { 'User-Agent': 'konai' } })
       if (!res.ok) return { ok: false, error: 'network' }
       const j = await res.json()
       return { ok: true, version: j.tag_name, url: j.html_url }
     } catch (e) { return { ok: false, error: String(e) } }
   })
   ipcMain.handle('app:listOpenFiles', () => Array.from(openFiles))
-  ipcMain.handle('app:setTitle', (_e, title: string) => { if (mainWindow) mainWindow.setTitle(title); return { ok: true } })
+  ipcMain.handle('app:setTitle', (e, title: string) => { BrowserWindow.fromWebContents(e.sender)?.setTitle(title); return { ok: true } })
+  ipcMain.handle('app:setCaptionColors', (e, color: string, symbolColor: string) => {
+    if (process.platform !== 'win32' || ![color, symbolColor].every(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))) return
+    BrowserWindow.fromWebContents(e.sender)?.setTitleBarOverlay({ color, symbolColor })
+  })
   ipcMain.handle('app:theme', () => ({ shouldUseDarkColors: nativeTheme.shouldUseDarkColors, themeSource: nativeTheme.themeSource }))
   ipcMain.handle('app:screen', () => {
     const d = screen.getPrimaryDisplay()
     return { bounds: d.bounds, scaleFactor: d.scaleFactor }
   })
-  ipcMain.handle('fs:watch', (_e, root: string) => {
-    watchWorkspace(root, (ev) => sendToRenderer('konai:fsEvent', ev))
+  const workspaceWatches = new WeakMap<Electron.WebContents, () => void>()
+  ipcMain.handle('fs:watch', ({ sender }, root: string) => {
+    workspaceWatches.get(sender)?.()
+    const watcher = watchWorkspace(root, ev => {
+      if (!sender.isDestroyed() && workspaceWatches.get(sender) === stop) sender.send('konai:fsEvent', ev)
+    })
+    function stop() {
+      workspaceWatches.delete(sender)
+      sender.removeListener('destroyed', stop)
+      void watcher.close().catch(error => console.error('Konai 文件夹监听关闭失败', error))
+    }
+    workspaceWatches.set(sender, stop)
+    sender.once('destroyed', stop)
     return { ok: true }
   })
-  ipcMain.handle('fs:unwatch', () => { unwatchWorkspace(); return { ok: true } })
+  ipcMain.handle('fs:unwatch', ({ sender }) => { workspaceWatches.get(sender)?.(); return { ok: true } })
   ipcMain.handle('fs:addRecentFolder', (_e, path: string, name: string) => { addRecentFolder(path, name); return { ok: true } })
   ipcMain.handle('fs:openFolder', (_e, path: string) => { addRecentFolder(path, path.split(/[\\/]/).pop() || path); return { ok: true } })
   ipcMain.handle('fs:recent', () => ({ files: getConfig().recentFiles, folders: getConfig().recentFolders }))
 }
 
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+const deferredFiles: string[] = []
+app.on('open-file', (e, p) => { e.preventDefault(); if (mainWindow) deliverFile(mainWindow,p); else deferredFiles.push(p) })
+app.on('second-instance', (_e, argv, cwd) => {
+  const files = filesFromArgs(argv.slice(1), cwd)
+  if (!app.isReady()) { deferredFiles.push(...files); return }
+  const win = mainWindow ?? createWindow()
+  for (const path of files) deliverFile(win,path)
+  if (win.isMinimized()) win.restore()
+  win.focus()
+})
 app.whenReady().then(() => {
   loadConfig()
   registerIpc()
   protocol.registerFileProtocol('konai-file', (req, cb) => {
-    try { cb(decodeURIComponent(req.url.replace(/^konai-file:\/\//, ''))) } catch { cb('') }
+    try { cb(fileURLToPath(req.url.replace(/^konai-file:/, 'file:'))) } catch { cb({ error: -6 }) }
   })
-  const args = process.argv.slice(1)
-  for (const a of args) {
-    if (/\.(md|markdown|txt)$/i.test(a) && existsSync(a)) { initialFile = a; break }
-  }
-  createWindow(initialFile || undefined)
-  mainWindow = BrowserWindow.getAllWindows()[0] || null
-  app.on('open-file', (e, p) => { e.preventDefault(); openExternalFile(p) })
-  app.on('second-instance', (_e, argv) => {
-    const files = argv.slice(1).filter((a) => /\.(md|markdown|txt)$/i.test(a) && existsSync(a))
-    if (files.length) {
-      if (mainWindow) mainWindow.webContents.send('konai:openFile', files[0])
-      else createWindow(files[0])
-      mainWindow?.focus()
-    }
-  })
+  const win = createWindow()
+  for (const path of [...filesFromArgs(process.argv.slice(1), process.cwd()), ...deferredFiles.splice(0)]) deliverFile(win, path)
   nativeTheme.on('updated', () => sendToRenderer('konai:themeChanged', { shouldUseDarkColors: nativeTheme.shouldUseDarkColors }))
 })
 
-function openExternalFile(p: string): void {
-  if (mainWindow && mainWindow.webContents) mainWindow.webContents.send('konai:openFile', p)
-  else createWindow(p)
-}
-
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
+}

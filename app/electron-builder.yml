@@ -4,6 +4,11 @@ copyright: Copyright (c) 2026 Konai Project
 directories:
   output: dist
   buildResources: build
+extraResources:
+  - from: THIRD_PARTY_LICENSES.md
+    to: THIRD_PARTY_LICENSES.md
+  - from: build/icon.png
+    to: icon.png
 files:
   - out/**/*
   - package.json
@@ -37,14 +42,19 @@ win:
       arch: [x64]
   icon: build/icon.ico
 nsis:
+  include: build/associations.nsh
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Konai
+  artifactName: Konai-Setup-${version}-${arch}.${ext}
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   license: LICENSE
 portable:
-  artifactName: ${productName}-portable-${version}-${arch}.${ext}
+  # The pinned builder omits UNPACK_DIR_NAME when true, yielding a private
+  # NSIS $PLUGINSDIR per launch instead of clearing a running copy's files.
+  unpackDirName: true
+  artifactName: Konai-portable-${version}-${arch}.${ext}

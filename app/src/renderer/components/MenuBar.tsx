@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react'
+import { useStore } from '../store'
 
 export interface MenuItem {
   id?: string
@@ -24,6 +25,7 @@ export const MENUS: Array<MenuItem & { label: string }> = [
       { type: 'sep' },
       { id: 'file.save', label: '保存', shortcut: 'Ctrl+S' },
       { id: 'file.saveAs', label: '另存为…', shortcut: 'Ctrl+Shift+S' },
+      { id: 'file.preferences', label: '首选项…', shortcut: 'Ctrl+,' },
       { type: 'sep' },
       { type: 'submenu', label: '导出', children: [
         { id: 'export.html', label: 'HTML（含样式）' },
@@ -32,7 +34,7 @@ export const MENUS: Array<MenuItem & { label: string }> = [
         { id: 'export.docx', label: 'Word (.docx)…' },
         { id: 'export.image', label: '图片…' },
       ] },
-      { id: 'file.print', label: '打印…', shortcut: 'Ctrl+P' },
+      { id: 'file.print', label: '打印…', shortcut: 'Ctrl+Shift+P' },
       { type: 'sep' },
       { id: 'file.closeTab', label: '关闭标签页', shortcut: 'Ctrl+W' },
       { id: 'file.reopenClosed', label: '恢复关闭的文件', shortcut: 'Ctrl+Shift+T' },
@@ -93,7 +95,7 @@ export const MENUS: Array<MenuItem & { label: string }> = [
     children: [
       { id: 'format.bold', label: '粗体', shortcut: 'Ctrl+B' },
       { id: 'format.italic', label: '斜体', shortcut: 'Ctrl+I' },
-      { id: 'format.strike', label: '删除线', shortcut: 'Ctrl+Shift+S' },
+      { id: 'format.strike', label: '删除线', shortcut: 'Ctrl+Alt+S' },
       { id: 'format.code', label: '行内代码', shortcut: 'Ctrl+E' },
       { id: 'format.link', label: '链接', shortcut: 'Ctrl+K' },
       { id: 'format.image', label: '图片' },
@@ -117,7 +119,6 @@ export const MENUS: Array<MenuItem & { label: string }> = [
       { id: 'view.zoomReset', label: '实际大小', shortcut: 'Ctrl+0' },
       { type: 'sep' },
       { id: 'view.fullscreen', label: '全屏', shortcut: 'F11' },
-      { id: 'view.alwaysOnTop', label: '总是置顶', type: 'check', checked: false },
     ],
   },
   {
@@ -145,7 +146,23 @@ export const MENUS: Array<MenuItem & { label: string }> = [
   },
 ]
 
-export function MenuBar(props: { onCommand: (id: string) => void }) {
+export function MenuBar(props: { onCommand: (id: string) => void; caption: string }) {
+  const cfg = useStore((s) => s.config)
+  const readonly = useStore((s) => s.readonly)
+  const focusMode = useStore((s) => s.focusMode)
+  const typewriterMode = useStore((s) => s.typewriterMode)
+  const checkedMap: Record<string, boolean> = {
+    'edit.readonly': readonly,
+    'view.focus': focusMode,
+    'view.typewriter': typewriterMode,
+    'view.sidebar': !!cfg.sidebarVisible,
+    'view.statusbar': !!cfg.showStatusBar,
+    'theme.github': cfg.theme === 'github',
+    'theme.newsprint': cfg.theme === 'newsprint',
+    'theme.night': cfg.theme === 'night',
+    'theme.pixyll': cfg.theme === 'pixyll',
+    'theme.whitey': cfg.theme === 'whitey',
+  }
   const [open, setOpen] = useState<number | null>(null)
   const [sub, setSub] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement | null>(null)
@@ -158,6 +175,7 @@ export function MenuBar(props: { onCommand: (id: string) => void }) {
 
   const renderRow = (item: MenuItem, key: string) => {
     if (item.type === 'sep') return <div key={key} className="konai-menu-sep" />
+    const checked = item.type === 'check' ? !!checkedMap[item.id || ''] : undefined
     const cls = 'konai-menu-row' + (item.disabled ? ' disabled' : '')
     const hasSub = item.type === 'submenu'
     return (
@@ -172,7 +190,7 @@ export function MenuBar(props: { onCommand: (id: string) => void }) {
           setOpen(null); setSub(null)
         }}
       >
-        {item.type === 'check' ? <span className="konai-menu-check">{item.checked ? '✓' : ''}</span> : <span className="konai-menu-check" />}
+        {item.type === 'check' ? <span className="konai-menu-check">{checked ? '✓' : ''}</span> : <span className="konai-menu-check" />}
         <span className="konai-menu-label">{item.label}</span>
         {item.shortcut ? <span className="konai-menu-short">{item.shortcut}</span> : null}
         {hasSub ? <span className="konai-menu-short">▶</span> : null}
@@ -186,8 +204,8 @@ export function MenuBar(props: { onCommand: (id: string) => void }) {
   }
 
   return (
-    <div className="konai-menubar" ref={ref}>
-      <span className="konai-brand">K</span>
+    <div className={'konai-menubar' + (window.konai?.app.nativeCaption ? ' native-caption' : '')} ref={ref}>
+      <span className="konai-brand" aria-label="Konai" role="img" />
       {MENUS.map((m, i) => (
         <div
           key={m.label}
@@ -203,6 +221,7 @@ export function MenuBar(props: { onCommand: (id: string) => void }) {
           ) : null}
         </div>
       ))}
+      {window.konai?.app.nativeCaption && <span className="konai-window-caption">{props.caption}</span>}
     </div>
   )
 }

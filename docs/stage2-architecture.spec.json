@@ -1,0 +1,809 @@
+{
+  "meta": {
+    "project": "Konai",
+    "stage": "stage2-architecture",
+    "baseline": "Typora 1.14.15 (Windows x64)",
+    "source": "konai/docs/stage0-1-feature-matrix.md",
+    "generated": "2026-11-18",
+    "total": 113,
+    "priorities": {
+      "P0": 20,
+      "P1": 48,
+      "P2": 45
+    },
+    "note": "机读验收映射；任何矩阵条目或验收标准变更必须同步更新本文件与 stage2-architecture.md。"
+  },
+  "items": [
+    {
+      "id": "EC-01",
+      "name": "实时预览（所见即所得混合编辑）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-02",
+      "name": "GitHub Flavored Markdown 解析",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-03",
+      "name": "标题 H1–H6 与标题层级增减",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-04",
+      "name": "段落与换行（单空行分段、Shift+Enter、行尾两空格）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-05",
+      "name": "块引用（含多级嵌套）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-06",
+      "name": "有序/无序列表（缩进、类型切换）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-07",
+      "name": "任务列表（点击复选框、Toggle Task Status）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-08",
+      "name": "围栏代码块与语言标注",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-09",
+      "name": "表格（创建、编辑、对齐、行列增删与移动）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1（基础）/ MS3（工具条）"
+    },
+    {
+      "id": "EC-10",
+      "name": "行内样式（粗体/斜体/粗斜体/删除线/行内代码/链接/图片）",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-11",
+      "name": "自动链接与文档内锚点链接",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-12",
+      "name": "脚注与悬停预览",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EC-13",
+      "name": "行内 HTML（`<u>`/`<span>`/注释/`<kbd>`）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-14",
+      "name": "YAML Front Matter",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EC-15",
+      "name": "`[toc]` 目录自动生成与更新",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EC-16",
+      "name": "GitHub Style Alerts",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EC-17",
+      "name": "行内数学 `$...$` 与块级 `$$...$$`",
+      "dimension": "编辑核心",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EC-18",
+      "name": "LaTeX 分隔符 `\\(...)` 与 `\\[...\\]`",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EC-19",
+      "name": "数学自动编号（无/AMS/全部）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-20",
+      "name": "上标 `^…^` 与下标 `~…~`（默认关闭）",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-21",
+      "name": "高亮 `==…==`（默认关闭）",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-22",
+      "name": "Emoji 短代码与直接输入",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-23",
+      "name": "自动配对（括号/引号/Markdown 符号）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-24",
+      "name": "智能标点（Smart Quotes / Smart Dashes）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-25",
+      "name": "注释与 HTML 块",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-26",
+      "name": "代码块行号开关",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-27",
+      "name": "代码块复制内容/自动缩进/跳到行首行尾",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-28",
+      "name": "空白与换行偏好",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-29",
+      "name": "快捷键自定义（`conf.user.json` → keyBinding）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-30",
+      "name": "源码模式/混合视图切换（`Ctrl+/`）与滚动保留",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-31",
+      "name": "只读模式（Readonly Mode）",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-32",
+      "name": "行/段落上下移动（`Alt+↑/↓`）",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-33",
+      "name": "复制为 Markdown/HTML/纯文本/无主题样式",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-34",
+      "name": "选择行/句/样式域/词",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EC-35",
+      "name": "查找与替换（正则、大小写、全词、计数）",
+      "dimension": "编辑核心",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "EC-36",
+      "name": "块级删除/样式清除",
+      "dimension": "编辑核心",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-01",
+      "name": "MathJax v4 数学渲染",
+      "dimension": "扩展渲染",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "ER-02",
+      "name": "TeX 宏与宏包（ams/physics/xypic/bboldx/begingroup/textmacros）",
+      "dimension": "扩展渲染",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "ER-03",
+      "name": "MathJax 辅助 MathML 输出",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-04",
+      "name": "Mermaid 11.13 图表渲染",
+      "dimension": "扩展渲染",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "ER-05",
+      "name": "Mermaid 图表类型 ≥ 20 种",
+      "dimension": "扩展渲染",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "ER-06",
+      "name": "ZenUML 图表",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-07",
+      "name": "js-sequence-diagrams 与 flowchart.js",
+      "dimension": "扩展渲染",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "ER-08",
+      "name": "代码语法高亮（CodeMirror，语言清单）",
+      "dimension": "扩展渲染",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "ER-09",
+      "name": "表格可视化编辑（工具条/拖拽/多列对齐）",
+      "dimension": "扩展渲染",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "ER-10",
+      "name": "图片语法切换（Markdown/HTML）与缩放",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-11",
+      "name": "复制为图片（数学/图表/表格）",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-12",
+      "name": "数学复制为 MathML/TeX",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-13",
+      "name": "视频/音频/iframe 嵌入（含 `<track>` 相对路径）",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-14",
+      "name": "Mermaid 内联配置（`%%{init:...}%%`）",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "ER-15",
+      "name": "代码语言自动补全与默认语言记忆",
+      "dimension": "扩展渲染",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-01",
+      "name": "左侧边栏（文件/大纲 两个面板）",
+      "dimension": "文件与组织",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "FO-02",
+      "name": "文件列表视图与文件树视图（独立配置）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-03",
+      "name": "大纲面板（可折叠/平面、过滤、跳转、高亮当前标题）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-04",
+      "name": "文章列表视图",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-05",
+      "name": "打开文件夹/文件/最近",
+      "dimension": "文件与组织",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "FO-06",
+      "name": "新建文件/文件夹、重命名、移动、删除（回收站、可撤销）",
+      "dimension": "文件与组织",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "FO-07",
+      "name": "最近文件与最近位置（固定/取消/清除）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-08",
+      "name": "Quick Open（`Ctrl+P`，模糊匹配文件名与路径）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-09",
+      "name": "全局搜索（跨文件内容、正则、文件名校验）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-10",
+      "name": "侧边栏文件过滤（隐藏文件、非 Markdown、自定义 glob）",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-11",
+      "name": "文件树键盘导航",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-12",
+      "name": "排序（名称/修改/创建、自然排序、按文件夹分组）",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-13",
+      "name": "图片管理（复制/移动/下载/重命名/删除全部图片）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-14",
+      "name": "图片上传器（iPic/PicGo/Picsee/自定义命令）",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-15",
+      "name": "默认文件类型/扩展名与拖拽行为配置",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "FO-16",
+      "name": "外部修改检测与从磁盘重新加载",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "FO-17",
+      "name": "多标签与多窗口（New Tab/切换/New Window/恢复关闭）",
+      "dimension": "文件与组织",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "FO-18",
+      "name": "文件包（TextBundle/TextPack）支持",
+      "dimension": "文件与组织",
+      "priority": "P2",
+      "milestone": "MS4"
+    },
+    {
+      "id": "FO-19",
+      "name": "撤销/重做（含删除文件撤销）",
+      "dimension": "文件与组织",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "EX-01",
+      "name": "导出 PDF（边距/纸张/页眉页脚/页面分隔/书签/大纲侧栏）",
+      "dimension": "导出",
+      "priority": "P0",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EX-02",
+      "name": "暗色主题导出 PDF 保留背景",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-03",
+      "name": "导出 HTML（含样式）",
+      "dimension": "导出",
+      "priority": "P0",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EX-04",
+      "name": "导出 HTML（无样式；数学可选 LaTeX 源码或渲染 SVG）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EX-05",
+      "name": "导出 Word .docx（内置写入器，Pandoc 可选）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-06",
+      "name": "导出 .odt/.rtf/.epub/.latex/Media Wiki（Pandoc 可选）",
+      "dimension": "导出",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EX-07",
+      "name": "导入 .docx/.latex/.rst/.org/.wiki/.epub（Pandoc 可选）",
+      "dimension": "导出",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EX-08",
+      "name": "导出为图片（文档/选区/图表/公式）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-09",
+      "name": "导出预设（格式/扩展名/模板/样式/CSS/引擎/参数/变量）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-10",
+      "name": "导出后动作（打开文件/打开目录）与\"用上次设置导出\"",
+      "dimension": "导出",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "EX-11",
+      "name": "打印（页面设置、页眉页脚；暗色背景不支持）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS2"
+    },
+    {
+      "id": "EX-12",
+      "name": "Pandoc 检测、版本校验与安装引导",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-13",
+      "name": "导出列表自定义（新增/删除/重命名/排序/从模板添加）",
+      "dimension": "导出",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "EX-14",
+      "name": "PDF 书签附加失败警告",
+      "dimension": "导出",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-01",
+      "name": "专注模式 Focus Mode",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-02",
+      "name": "打字机模式 Typewriter Mode（含阅读速度）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-03",
+      "name": "状态栏（行/词/字符/选中统计）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS1"
+    },
+    {
+      "id": "WX-04",
+      "name": "字数统计弹层 Word Count Popover",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-05",
+      "name": "内置主题（默认 + github/newsprint/night/pixyll/whitey 风格，原创）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-06",
+      "name": "明/暗主题分离",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS4"
+    },
+    {
+      "id": "WX-07",
+      "name": "自定义主题与自定义 CSS（`base.user.css` / `{theme}.user.css`）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-08",
+      "name": "字体族与字号自定义（标准/衬线/无衬线/等宽）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-09",
+      "name": "自动保存（默认 5 分钟）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-10",
+      "name": "草稿恢复 Recover Unsaved Drafts",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-11",
+      "name": "版本浏览 Browse All Versions",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-12",
+      "name": "编辑器浮动工具栏",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-13",
+      "name": "窗口样式（Classic/Seamless/Unibody）",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-14",
+      "name": "窗口行为（置顶/全屏/缩放/Ctrl+滚轮/多显示器记忆）",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-15",
+      "name": "行尾与编码（CRLF/LF、按编码重开、末尾换行）",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-16",
+      "name": "拼写检查（Hunspell，多语言词典、自动纠正、学习单词）",
+      "dimension": "写作体验",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "WX-17",
+      "name": "大纲弹层 Outline Popover 与模式切换",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "WX-18",
+      "name": "专注/打字机模式互斥提示",
+      "dimension": "写作体验",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "PI-01",
+      "name": "Windows x64 安装包（静默安装 `/VERYSILENT /CURRENTUSER /DIR=`）",
+      "dimension": "平台集成",
+      "priority": "P0",
+      "milestone": "MS1"
+    },
+    {
+      "id": "PI-02",
+      "name": "文件关联与默认 Markdown 编辑器",
+      "dimension": "平台集成",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "PI-03",
+      "name": "资源管理器\"新建 → Markdown\"右键菜单",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": "MS4"
+    },
+    {
+      "id": "PI-04",
+      "name": "命令行/Shell 调用（`konai xxx.md`）",
+      "dimension": "平台集成",
+      "priority": "P1",
+      "milestone": "MS3"
+    },
+    {
+      "id": "PI-05",
+      "name": "自动更新（检查更新、稳定/开发通道）",
+      "dimension": "平台集成",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "PI-06",
+      "name": "系统暗色模式检测与跟随",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "PI-07",
+      "name": "第三方\"Open in Typora\"扩展（VS Code/Cursor）",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "PI-08",
+      "name": "图片上传第三方集成（iPic/PicGo/Picsee）",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "PI-09",
+      "name": "许可证/激活 → **合规映射：零激活、零试用、零付费、全功能默认可用、无遥测**",
+      "dimension": "平台集成",
+      "priority": "P1",
+      "milestone": "MS4"
+    },
+    {
+      "id": "PI-10",
+      "name": "多显示器/高 DPI/缩放",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": "MS5"
+    },
+    {
+      "id": "PI-11",
+      "name": "Windows ARM 平台 → **明确不做**（基准包为 x64，超出基线）",
+      "dimension": "平台集成",
+      "priority": "P2",
+      "milestone": null
+    }
+  ]
+}

@@ -1,11 +1,47 @@
+/* Original Konai theme: graphite paper and soft sage. Root form supports exports. */
 :root {
-  --konai-bg: #0d1117; --konai-text: #c9d1d9; --konai-text-muted: #8b949e;
-  --konai-border: #30363d; --konai-side-bg: #161b22; --konai-side-hover: #1f2630;
-  --konai-active: #58a6ff; --konai-code-bg: #161b22; --konai-code-text: #c9d1d9;
-  --konai-quote-border: #3b434b; --konai-quote-bg: #161b22; --konai-link: #58a6ff;
-  --konai-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-  --konai-mono: "Cascadia Code", Consolas, monospace;
-  --konai-content-width: 880px; --konai-line-height: 1.7; --konai-font-size: 16px;
-  --konai-titlebar-bg: #161b22;
+  color-scheme: dark;
+  --konai-bg: #202523;
+  --konai-text: #e1e6df;
+  --konai-text-muted: #a2ada4;
+  --konai-side-bg: #1b201e;
+  --konai-side-hover: #2c3430;
+  --konai-surface: #252c28;
+  --konai-surface-raised: #282f2b;
+  --konai-border: #3a453d;
+  --konai-border-strong: #6e7e71;
+  --konai-divider: #303a33;
+  --konai-active: #a9c7b4;
+  --konai-accent-contrast: #19271f;
+  --konai-selected-bg: #32433a;
+  --konai-focus-ring: #a9c7b4;
+  --konai-code-bg: #1a201c;
+  --konai-code-text: #d4dfd4;
+  --konai-quote-border: #607c68;
+  --konai-quote-bg: #252e27;
+  --konai-link: #b1d0bf;
+  --konai-shadow: rgb(0 0 0 / 24%);
+  --konai-shadow-menu: 0 4px 10px rgb(0 0 0 / 16%), 0 16px 40px rgb(0 0 0 / 30%);
+  --konai-shadow-modal: 0 12px 32px rgb(0 0 0 / 20%), 0 32px 100px rgb(0 0 0 / 38%);
+  --konai-overlay: rgb(6 10 8 / 58%);
+  --konai-titlebar-bg: var(--konai-bg);
+  --konai-toolbar-bg: var(--konai-bg);
+  --konai-selection: rgb(138 181 151 / 28%);
+  --konai-scrollbar: #4a594e;
+  --konai-scrollbar-hover: #718275;
+  --konai-danger: #e3a49b;
+  --konai-highlight-bg: #544c2f;
+  --konai-highlight-text: #f3df9c;
+  --konai-note: #9dbdce;
+  --konai-tip: #a1c3a3;
+  --konai-important: #c4afd4;
+  --konai-warning: #debf83;
+  --konai-syntax-heading: #afceb7;
+  --konai-syntax-keyword: #cbb4ca;
+  --konai-syntax-string: #b4c999;
+  --konai-syntax-number: #d9b18b;
+  --konai-syntax-function: #a5c4d2;
+  --konai-content-width: 800px;
+  --konai-font-size: 16px;
+  --konai-line-height: 1.85;
 }
-.cm-konai-highlight { background: #b08800; color: #0d1117; }

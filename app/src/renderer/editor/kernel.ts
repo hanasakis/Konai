@@ -522,8 +522,8 @@ export function extractFootnotes(text: string): Map<string, string> {
 }
 
 export function tableToRaw(header: string[], align: Array<'left'|'center'|'right'|null>, rows: string[][]): string {
-  const fmt = (cells: string[]) => '| ' + cells.join(' | ') + ' |'
-  const delim = '| ' + align.map(a => a === 'center' ? ':---:' : a === 'right' ? '---:' : a === 'left' ? ':---' : '---').join(' | ') + ' |'
+  const fmt = (cells: string[]) => '| ' + cells.map(cell => cell.replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')).join(' | ') + ' |'
+  const delim = '| ' + header.map((_, i) => align[i] === 'center' ? ':---:' : align[i] === 'right' ? '---:' : align[i] === 'left' ? ':---' : '---').join(' | ') + ' |'
   return [fmt(header), delim, ...rows.map(fmt)].join('\n')
 }
 

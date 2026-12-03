@@ -1,7 +1,7 @@
 
-import { EditorState, StateField, RangeSet, Compartment, StateEffect } from '@codemirror/state'
+import { EditorState, StateField, RangeSet, Compartment, StateEffect, type Extension } from '@codemirror/state'
 import { EditorView as CMEditorView, keymap, lineNumbers, highlightActiveLine, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, placeholder } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, indentOnInput, syntaxHighlighting, defaultHighlightStyle, StreamLanguage, LanguageSupport } from '@codemirror/language'
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { searchKeymap, highlightSelectionMatches, search, openSearchPanel } from '@codemirror/search'
@@ -23,6 +23,8 @@ export interface EditorHooks {
   onToggleTask?: (block: any, from: number, to: number, checked: boolean) => void
   onJumpToLine?: (line: number) => void
   onQuickOpen?: () => void
+  onPreferences?: () => void
+  onPasteImages?: (files: File[]) => void
 }
 
 const konaiHighlight = HighlightStyle.define([
@@ -50,6 +52,7 @@ function showDecoError(e: any): void {
 }
 
 const allowWysiwyg = new Compartment()
+const allowEdit = new Compartment()
 const allowNumbers = new Compartment()
 const allowSpell = new Compartment()
 
@@ -59,6 +62,13 @@ export class EditorViewWrapper {
   private hooks: EditorHooks
   private mode: EditMode = 'wysiwyg'
   private config: Config
+  private extensions: Extension
+  private documentId: string | null = null
+  private documents = new Map<string, { state: EditorState; top: number; left: number }>()
+  private composing = false
+  private destroyed = false
+  private readonlyMode = false
+  private lastText = ''
 
   constructor(host: HTMLElement, config: Config, docDir: string, hooks: EditorHooks = {}) {
     this.config = config
@@ -71,19 +81,20 @@ export class EditorViewWrapper {
     }
     const self = this
     const decoField = StateField.define<DecorationSet>({
-      create: () => RangeSet.empty as DecorationSet,
+      create: (state) => self.mode === 'source' ? RangeSet.empty : buildDecorations(state, self.ctx),
       update(value, tr) {
         if (self.mode === 'source') return RangeSet.empty as DecorationSet
-        if (!tr.docChanged && !tr.effects.some((e) => e.is(setWysiwyg))) return value
-        try { return buildDecorations(tr.state, self.ctx) as DecorationSet } catch (e) { showDecoError(e); return value }
+        if (self.composing) return value.map(tr.changes)
+        if (!tr.docChanged && !tr.selection && !tr.effects.some((e) => e.is(setWysiwyg))) return value
+        // Revealing Markdown on mouse-down moves the glyphs before the drag
+        // reaches them. Keep the original layout throughout pointer selection.
+        if (!tr.docChanged && !tr.effects.length && tr.isUserEvent('select.pointer')) return value
+        try { return buildDecorations(tr.state, self.ctx) } catch (e) { showDecoError(e); return RangeSet.empty }
       },
       provide: (f) => CMEditorView.decorations.from(f),
     })
 
-    const doc = ''
-    const state = EditorState.create({
-      doc,
-      extensions: [
+    this.extensions = [
         lineNumbers(),
         highlightSpecialChars(),
         history(),
@@ -123,13 +134,41 @@ export class EditorViewWrapper {
           { key: 'Mod-Enter', run: () => { this.hooks.onSave?.(); return true }, preventDefault: true },
           { key: 'Mod-s', run: () => { this.hooks.onSave?.(); return true }, preventDefault: true },
           { key: 'Mod-p', run: () => { this.hooks.onQuickOpen?.(); return true }, preventDefault: true },
+          { key: 'Mod-,', run: () => { this.hooks.onPreferences?.(); return true }, preventDefault: true },
           { key: 'Tab', run: (v) => this.indentLine(v, true), preventDefault: true },
           { key: 'Shift-Tab', run: (v) => this.indentLine(v, false), preventDefault: true },
         ]),
         allowWysiwyg.of(decoField),
+        allowEdit.of(EditorState.readOnly.of(false)),
+        EditorState.transactionFilter.of(tr => tr.docChanged && tr.startState.readOnly ? [] : tr),
         allowNumbers.of([]),
+        CMEditorView.domEventHandlers({
+          paste: (event, view) => {
+            const files = Array.from(event.clipboardData?.files ?? []).filter(f => f.type.startsWith('image/'))
+            if (!files.length || !this.hooks.onPasteImages) return false
+            event.preventDefault()
+            if (!view.state.readOnly) this.hooks.onPasteImages(files)
+            return true
+          },
+        }),
+        CMEditorView.domEventObservers({
+          click: (event, view) => {
+            if (event.button === 0 && view.state.selection.main.empty && !this.composing && this.mode === 'wysiwyg')
+              view.dispatch({ effects: setWysiwyg.of(true) })
+          },
+          compositionstart: () => { this.composing = true },
+          compositionend: () => {
+            this.composing = false
+            queueMicrotask(() => {
+              if (!this.destroyed && !this.composing) this.view.dispatch({ effects: setWysiwyg.of(true) })
+            })
+          },
+        }),
         CMEditorView.updateListener.of((u) => {
-          if (u.docChanged) this.hooks.onChange?.(u.state.doc.toString())
+          if (u.docChanged) {
+            this.lastText = u.state.doc.toString()
+            this.hooks.onChange?.(this.lastText)
+          }
           if (u.selectionSet || u.docChanged) {
             const pos = u.state.selection.main.head
             const line = u.state.doc.lineAt(pos)
@@ -137,15 +176,39 @@ export class EditorViewWrapper {
           }
         }),
         CMEditorView.theme({}),
-      ],
-    })
+    ]
+    const state = EditorState.create({ extensions: this.extensions })
     this.view = new CMEditorView({ state, parent: host })
   }
 
   getText(): string { return this.view.state.doc.toString() }
-  setText(text: string, resetHistory = true): void {
-    const tr = this.view.state.update({ changes: { from: 0, to: this.view.state.doc.length, insert: text } })
-    this.view.dispatch(tr)
+  openDocument(id: string, text: string): void {
+    if (id === this.documentId && text === this.lastText) return
+    if (this.documentId !== null && id !== this.documentId) {
+      this.documents.set(this.documentId, { state: this.view.state, top: this.view.scrollDOM.scrollTop, left: this.view.scrollDOM.scrollLeft })
+    }
+    const cached = id !== this.documentId ? this.documents.get(id) : undefined
+    const restore = cached && cached.state.doc.toString() === text ? cached : undefined
+    this.documents.delete(id)
+    this.documentId = id
+    this.lastText = text
+    this.composing = false
+    this.view.setState(restore?.state ?? EditorState.create({ doc: text, extensions: this.extensions }))
+    this.view.dispatch({ effects: [
+      setWysiwyg.of(true), allowEdit.reconfigure(EditorState.readOnly.of(this.readonlyMode)),
+    ] })
+    const restoreScroll = () => {
+      if (this.documentId !== id || this.destroyed) return
+      this.view.scrollDOM.scrollTo({ top: restore?.top ?? 0, left: restore?.left ?? 0, behavior: 'instant' })
+    }
+    restoreScroll()
+    this.view.requestMeasure({ read: () => null, write: restoreScroll })
+    const pos = this.view.state.selection.main.head
+    const line = this.view.state.doc.lineAt(pos)
+    this.hooks.onCursor?.(pos, line.number, pos - line.from + 1)
+  }
+  releaseClosedDocuments(openIds: readonly string[]): void {
+    for (const id of this.documents.keys()) if (!openIds.includes(id)) this.documents.delete(id)
   }
   replaceRange(from: number, to: number, text: string): void {
     this.view.dispatch({ changes: { from, to, insert: text } })
@@ -197,11 +260,85 @@ export class EditorViewWrapper {
     else if (kind === 'code') text = (line.text ? '\n' : '') + '\x60\x60\x60\n' + selected + '\n\x60\x60\x60'
     else if (kind === 'table') text = (line.text ? '\n' : '') + '| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n|  |  |  |'
     else if (kind === 'hr') text = (line.text ? '\n' : '') + '---'
+    else if (kind === 'mermaid') text = (line.text ? '\n' : '') + '\x60\x60\x60mermaid\n' + 'graph LR\n  A[开始] --> B[结束]\n' + '\x60\x60\x60'
+    else if (kind === 'toc') text = (line.text ? '\n' : '') + '[toc]'
     else return
     v.dispatch({ changes: { from: insertAt, to: sel.empty ? insertAt : sel.to, insert: text }, selection: { anchor: insertAt + text.length } })
   }
 
-  focus(): void { this.view.focus() }
+  getSelectionRange(): { from: number; to: number; text: string } {
+    const s = this.view.state.selection.main
+    return { from: s.from, to: s.to, text: this.view.state.sliceDoc(s.from, s.to) }
+  }
+  hasSelection(): boolean { return !this.view.state.selection.main.empty }
+
+  deleteSelection(): void {
+    const s = this.view.state.selection.main
+    if (s.empty) return
+    this.view.dispatch({ changes: { from: s.from, to: s.to, insert: '' }, selection: { anchor: s.from }, userEvent: 'edit.block' })
+  }
+
+  insertText(text: string): void {
+    const s = this.view.state.selection.main
+    this.view.dispatch({ changes: { from: s.from, to: s.to, insert: text }, selection: { anchor: s.from + text.length }, userEvent: 'edit.block' })
+  }
+
+  async pasteFromClipboard(): Promise<void> {
+    if (this.view.state.readOnly) return
+    this.focus()
+    await window.konai.app.paste()
+  }
+
+  insertPastedImages(urls: string[]): void {
+    const { doc, selection, readOnly } = this.view.state
+    if (readOnly || !urls.length) return
+    const { from, to } = selection.main
+    // Keep each image in its own paragraph and leave the caret below the preview.
+    const before = doc.sliceString(Math.max(0, from - 2), from)
+    const after = doc.sliceString(to, Math.min(doc.length, to + 2))
+    const lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+    const images = urls.map(url => '![图片](' + url + ')').join('\n\n')
+    const tail = !after || after.startsWith('\n') ? '\n' : '\n\n'
+    const insert = lead + images + tail
+    this.view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length },
+      userEvent: 'input.paste', annotations: isolateHistory.of('full'), scrollIntoView: true })
+  }
+
+  clearFormatting(): void {
+    const s = this.view.state.selection.main
+    if (s.empty) return
+    const raw = this.view.state.sliceDoc(s.from, s.to)
+    const cleaned = raw
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/\*\*\*([^*]*)\*\*\*/g, '$1')
+      .replace(/\*\*([^*]*)\*\*/g, '$1')
+      .replace(/\*([^*]*)\*/g, '$1')
+      .replace(/~~([^~]*)~~/g, '$1')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/^\s*>\s?/gm, '')
+      .replace(/^\s*([-*+]|\d+\.)\s+/gm, '')
+    this.view.dispatch({ changes: { from: s.from, to: s.to, insert: cleaned }, selection: { anchor: s.from, head: s.from + cleaned.length }, userEvent: 'edit.block' })
+  }
+
+  insertInlineMath(): void { this.wrap(String.fromCharCode(36), String.fromCharCode(36)) }
+  insertBlockMath(): void {
+    const s = this.view.state.selection.main
+    const sel = this.view.state.sliceDoc(s.from, s.to) || 'E=mc^2'
+    const d = String.fromCharCode(36)
+    const text = (this.view.state.doc.lineAt(s.head).text ? '\n' : '') + d + d + '\n' + sel + '\n' + d + d
+    this.view.dispatch({ changes: { from: s.from, to: s.to, insert: text }, selection: { anchor: s.from + text.length } })
+  }
+  insertFootnote(): void {
+    const v = this.view
+    const s = v.state.selection.main
+    const ref = '[^1]'
+    const insertAt = s.from
+    const def = '\n\n[^1]: '
+    const end = v.state.doc.length
+    v.dispatch({ changes: [ { from: insertAt, to: s.to, insert: ref }, { from: end, insert: def } ], selection: { anchor: insertAt + ref.length } })
+  }
 
   openFind(): void { openSearchPanel(this.view) }
 
@@ -275,5 +412,31 @@ export class EditorViewWrapper {
     return true
   }
 
-  destroy(): void { this.view.destroy() }
+  focus(): void { this.view.focus() }
+
+  setReadonly(v: boolean): void {
+    this.readonlyMode = v
+    this.view.dispatch({ effects: [allowEdit.reconfigure(EditorState.readOnly.of(!!v)), setWysiwyg.of(true)] })
+  }
+
+  toggleTask(): void {
+    const v = this.view
+    const line = v.state.doc.lineAt(v.state.selection.main.head)
+    const m = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)\[([ xX])\](\s*)/.exec(line.text)
+    if (m) {
+      const checked = m[4].toLowerCase() === 'x'
+      const marker = line.from + m[1].length + m[2].length + m[3].length + 1
+      v.dispatch({ changes: { from: marker, to: marker + 1, insert: checked ? ' ' : 'x' }, userEvent: 'input.task' })
+      return
+    }
+    const lm = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(.*)$/.exec(line.text)
+    if (lm) {
+      const insert = lm[1] + lm[2] + lm[3] + '[ ] ' + lm[4]
+      v.dispatch({ changes: { from: line.from, to: line.to, insert }, selection: { anchor: line.from + insert.length } })
+      return
+    }
+    this.insertBlock('task')
+  }
+
+  destroy(): void { this.destroyed = true; this.documents.clear(); this.view.destroy() }
 }

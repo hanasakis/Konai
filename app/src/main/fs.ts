@@ -66,7 +66,10 @@ export function readFileSnapshot(path: string): DocSnapshot {
   return { path, name: basename(path), text, mtime: st.mtimeMs, encoding: 'utf-8', lineEnding: crlf ? 'CRLF' : 'LF' }
 }
 
-export function writeFileAtomic(path: string, text: string): number {
+export function writeFileAtomic(path: string, text: string, expectedText?: string): number {
+  if (expectedText !== undefined && (!existsSync(path) || readFileSync(path, 'utf8') !== expectedText)) {
+    throw new Error('KONAI_FILE_CHANGED')
+  }
   mkdirSync(dirname(path), { recursive: true })
   const tmp = path + '.konai-tmp-' + process.pid + '-' + Date.now()
   writeFileSync(tmp, text, 'utf8')
@@ -167,7 +170,23 @@ export function emptyTrashBackup(): void {
 
 export function draftsDir(): string { return join(app.getPath('userData'), 'drafts') }
 
-export function saveDraft(path: string, text: string): void {
+export interface DraftMeta {
+  path: string
+  name: string
+  savedText: string
+  lineEnding: 'LF' | 'CRLF'
+  mtime: number
+}
+
+const isDocId = (key: string) => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(key)
+function draftPath(key: string) { return join(draftsDir(), key + '.json') }
+
+export function saveDraft(path: string, text: string, meta?: DraftMeta): void {
+  if (meta) {
+    if (!isDocId(path)) throw new Error('无效的文档编号')
+    writeFileAtomic(draftPath(path), JSON.stringify({ ...meta, key: path, text, time: Date.now(), size: text.length }))
+    return
+  }
   const dir = draftsDir()
   mkdirSync(dir, { recursive: true })
   const id = hash(path)
@@ -175,30 +194,34 @@ export function saveDraft(path: string, text: string): void {
   writeFileSync(join(dir, id + '.json'), JSON.stringify({ path, time: Date.now(), size: text.length }), 'utf8')
 }
 
-export function listDrafts(): Array<{ path: string; time: number; size: number }> {
+export function listDrafts() {
   const dir = draftsDir()
   if (!existsSync(dir)) return []
-  const out: Array<{ path: string; time: number; size: number }> = []
+  const out: Array<Partial<DraftMeta> & { key: string; path: string; time: number; size: number }> = []
   for (const n of readdirSync(dir)) {
     if (!n.endsWith('.json')) continue
     try {
       const meta = JSON.parse(readFileSync(join(dir, n), 'utf8'))
-      out.push({ path: meta.path, time: meta.time, size: meta.size })
+      if (typeof meta.path !== 'string') continue
+      const { text, ...info } = meta
+      out.push({ ...info, key: meta.key || meta.path })
     } catch { /* ignore */ }
   }
   return out.sort((a, b) => b.time - a.time)
 }
 
 export function readDraft(path: string): string | null {
+  if (isDocId(path) && existsSync(draftPath(path))) return JSON.parse(readFileSync(draftPath(path), 'utf8')).text
   const f = join(draftsDir(), hash(path) + '.md')
   if (!existsSync(f)) return null
   try { return readFileSync(f, 'utf8') } catch { return null }
 }
 
 export function clearDraft(path: string): void {
+  if (isDocId(path)) { rmSync(draftPath(path), { force: true }); return }
   const id = hash(path)
-  try { unlinkSync(join(draftsDir(), id + '.md')) } catch { /* ignore */ }
-  try { unlinkSync(join(draftsDir(), id + '.json')) } catch { /* ignore */ }
+  rmSync(join(draftsDir(), id + '.md'), { force: true })
+  rmSync(join(draftsDir(), id + '.json'), { force: true })
 }
 
 function hash(s: string): string {
@@ -207,24 +230,16 @@ function hash(s: string): string {
   return (h >>> 0).toString(36)
 }
 
-let watcher: any = null
-
-export function watchWorkspace(root: string, onEvent: (ev: any) => void): void {
-  unwatchWorkspace()
-  if (!root || !existsSync(root)) return
-  try {
-    watcher = chokidar.watch(root, {
+export function watchWorkspace(root: string, onEvent: (ev: {type: string; path: string}) => void) {
+  if (!root || !existsSync(root)) throw new Error('文件夹不存在')
+  const watcher = chokidar.watch(root, {
       ignored: [/(^|[\\/])\./, /node_modules/, /[\\/]\.git[\\/]/, '**/*.konai-tmp-*'],
       ignoreInitial: true,
       awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 60 },
     })
-    watcher.on('all', (ev: string, p: string) => onEvent({ type: ev, path: p }))
-    watcher.on('error', () => { /* ignore */ })
-  } catch { watcher = null }
-}
-
-export function unwatchWorkspace(): void {
-  if (watcher) { try { watcher.close() } catch { /* ignore */ } watcher = null }
+  watcher.on('all', (type, path) => onEvent({ type, path }))
+  watcher.on('error', (error) => console.error('Konai 文件夹监听失败', error))
+  return watcher
 }
 
 export function movePath(src: string, dest: string): void {

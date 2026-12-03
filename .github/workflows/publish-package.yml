@@ -1,0 +1,74 @@
+name: Publish Konai to GitHub Packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag (e.g. v2.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: konai-package-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      NODE_AUTH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@hanasakis'
+      - name: Download the published Windows program
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName | jq -e --arg tag "$TAG" '.tagName == $tag and (.isDraft or .isPrerelease | not)'
+          version=${TAG#v}
+          asset="Konai-portable-${version}-x64.exe"
+          mkdir -p "$RUNNER_TEMP/konai-pkg"
+          gh release download "$TAG" -p "$asset" -O "$RUNNER_TEMP/konai-pkg/Konai.exe"
+          cp .github/desktop-package/{README.md,konai.cjs} LICENSE "$RUNNER_TEMP/konai-pkg/"
+          jq --arg version "$version" '.version = $version' .github/desktop-package/package.json > "$RUNNER_TEMP/konai-pkg/package.json"
+      - name: Publish and verify the downloaded package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/konai-pkg"
+          registry='https://npm.pkg.github.com'
+          version=${TAG#v}
+          spec="@hanasakis/konai@$version"
+          if ! npm view "$spec" version --json --registry="$registry" > "$RUNNER_TEMP/version.json"; then
+            jq -e '.error.code == "E404"' "$RUNNER_TEMP/version.json"
+            npm publish --registry="$registry" --access public --ignore-scripts
+          fi
+          mkdir -p "$RUNNER_TEMP/readback"
+          cd "$RUNNER_TEMP/readback"
+          for attempt in 1 2 3 4 5; do
+            if npm view "$spec" version --prefer-online --registry="$registry" | grep -Fx "$version"; then break; fi
+            sleep 3
+          done
+          npm pack "$spec" --ignore-scripts --registry="$registry" --cache="$RUNNER_TEMP/verify-cache" --json > pack.json
+          archive=$(jq -er '.[0].filename' pack.json)
+          for file in Konai.exe package.json konai.cjs; do
+            tar -xOzf "$archive" "package/$file" | cmp - "$RUNNER_TEMP/konai-pkg/$file"
+          done
+          gh api users/hanasakis/packages/npm/konai --jq '{html_url,visibility}' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Verified $spec against the portable executable from $TAG." | tee -a "$GITHUB_STEP_SUMMARY"

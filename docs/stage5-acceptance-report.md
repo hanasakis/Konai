@@ -1,6 +1,6 @@
 # Konai 阶段 5 — 发布验收报告
 
-> 验收 Agent：release-agent（发布与验收）　|　时间：2026-11-18（Asia/Shanghai）
+> 验收 Agent：release-agent（发布与验收）　|　时间：2026-11-19（Asia/Shanghai）
 > 基线：**Typora 1.14.15（Windows x64 稳定版）**　|　被验对象：`app/dist/Konai Setup 1.0.0.exe`、`app/dist/Konai-portable-1.0.0-x64.exe`、`app/dist/win-unpacked/Konai.exe`
 > 方法：产物哈希 / PE 与打包配置核对 / 净室与许可门禁 / 应用运行时走查 / 导出产物独立解析。
 
@@ -12,7 +12,7 @@
 | 2. 老用户 2 分钟走查 | **通过（自测走查）**：新建→输入→实时渲染→文件树/大纲→导出入口均在 2 分钟内可达；未做真实外部用户测试 |
 | 3. 净室（无激活/无基准资源/无反编译代码） | **通过**：净室门禁 PASS；禁用串 0 命中；app.asar 无 Typora 字样与激活/试用串 |
 | 4. 图标嵌入与显示 | **通过**：`build/icon.ico` + electron-builder 三处 icon 配置；exe/安装包/portable 均可提取图标；窗口标题栏显示 K 图标 |
-| 5. GitHub 仓库与 Release | **进行中**：仓库已创建 `https://github.com/hanasakis/Konai`（公开）；代码推送与 Release 见 §1.5 |
+| 5. GitHub 仓库与 Release | **部分**：仓库已创建并推送完成（`https://github.com/hanasakis/Konai`，170 文件）；Release 存在 draft 但安装包上传**未能确认**（网络受限，见 §1.5 / §6） |
 | 合规 | MIT；原创资源；无激活/试用/遥测；运行时依赖无 Copyleft |
 
 ## 1. 验收清单逐项结论与证据
@@ -71,9 +71,12 @@
 ### 1.5 GitHub 仓库与 Release
 
 - 凭据探测：`gh auth status` → 已登录 `hanasakis`（scopes: repo/workflow/...）；`git config --global user.name=hanasaki`、`user.email=steve1016@foxmail.com`；`GITHUB_TOKEN` 未设置；`Test-NetConnection github.com -Port 443` → `TcpTestSucceeded=True`。
-- 仓库：`gh repo create Konai --public` → **https://github.com/hanasakis/Konai**（公开）。
-- 推送：**进行中**（`git push` 遭遇连接重置，正在后台重试；API 通道正常）。
-- Release：待推送完成后创建，附安装包 + `SHA2SUMS.txt`。
+- 仓库：**https://github.com/hanasakis/Konai**（公开，默认分支 `main`）。
+- 推送：**已完成（经 GitHub API）**。因 `git push` 到 `github.com` 被网络重置，改用 GitHub Git Data API 创建 blob/tree/commit 并更新 `refs/heads/main`：
+  - 主 commit `1126dbaac084df038056b43a7ecf5b53486f2af4`（170 文件）；追加 commit `21f8c916…`（根 LICENSE）、`4dfb57d2…`（`docs/stage5-acceptance-report.md`）。
+  - 远端树 199 项；已核对 `node_modules/`、`dist/`、`out/`、`_work/`、`release-payload/` 均**未**入库。
+- Release：**状态未能确认（网络受限）**。最后一次成功的只读列表（2026-11-19 08:4x）显示存在 1 个 **draft** release（id `450737432`，tag `v1.0.0`，name「Konai 1.0.0」，assets=1，URL `https://github.com/hanasakis/Konai/releases/tag/untagged-d4ccff7cde1b47797b7c`）；本轮按要求做的 10 秒只读 GET 确认失败（`error connecting to api.github.com`），故最终状态标注为**未能确认**。安装包（131,625,976 B / 112,963,522 B）**未能确认已上传**。
+- 人工收尾步骤见 §6。
 
 ## 2. 未能验证项（如实标注）
 
@@ -85,6 +88,7 @@
 6. **偏好设置入口缺失**：`PreferencesDialog` 已实现，但菜单未暴露入口（无 `setDialog('preferences')` 调用）；设置暂以 `conf.user.json` 编辑。
 7. **快捷键冲突**：`Ctrl+P`（快速打开 vs 菜单「打印」）、`Ctrl+Shift+S`（另存为 vs 删除线）在同一菜单标注中冲突。
 8. **自动更新检查 URL**：源码 `app:checkUpdates` 指向 `repos/konai/konai`，与实际仓库 `hanasakis/Konai` 不一致，需在后续版本修正。
+9. **GitHub Release 资产上传**：受网络限制（`git push` 被重置、`uploads.github.com` 无法解析），安装包**未能确认已上传**；需人工收尾（§6）。
 
 ## 3. 已知差异汇总
 
@@ -119,4 +123,38 @@
 | PDF 产物 | `node tests/verify-pdf.mjs export-test.pdf` → 4 页 A4 / 14 书签 |
 | HTML/docx 产物 | `app/export-test.html`、`app/export-test.docx` |
 | 运行时界面 | 本机走查截图（窗口、大纲、导出对话框） |
-| 仓库 | https://github.com/hanasakis/Konai |
+| 仓库 | https://github.com/hanasakis/Konai（已推送） |
+| Release | 状态未能确认；最后一次只读查询显示 draft（id 450737432），见 §6 |
+
+## 6. GitHub 发布状态与人工收尾步骤
+
+### 6.1 当前状态
+
+- **仓库**：https://github.com/hanasakis/Konai （公开，`main` 分支，170 个文件已推送）。
+- **Release**：**未能确认**。最后一次成功的只读查询显示存在 1 个 draft release（id `450737432`，tag `v1.0.0`，assets=1）；10 秒只读复核失败（`error connecting to api.github.com`）。安装包是否已上传**未能确认**。
+- **校验和**：`E:\deepseek-harness\konai\release-payload\SHA2SUMS.txt`。
+
+### 6.2 人工收尾清单（需用户完成）
+
+1. 登录 GitHub，打开 https://github.com/hanasakis/Konai/releases 。
+2. 若已存在 draft（id `450737432`）则打开编辑；否则点 「Draft new release」：
+   - Tag：`v1.0.0`（Target：`main`）；Title：`Konai 1.0.0`；
+   - 将 `E:\deepseek-harness\konai\release-payload\release-notes.md` 的内容粘贴到 Release notes。
+3. 上传产物（拖入或 Select files）：
+   - `E:\deepseek-harness\konai\app\dist\Konai Setup 1.0.0.exe`（131,625,976 B，SHA-256 `313D68EE7A0A70E4BD9834B8D9B5BB448EDD2E8693E2E349C1BF974ADE5EDA0C`）
+   - `E:\deepseek-harness\konai\app\dist\Konai-portable-1.0.0-x64.exe`（112,963,522 B，SHA-256 `7DBE8D92F7776520A4B41E6B5384D44C3D4E6B5D22C05D83DED44D378B4AFDE3`）
+   - `E:\deepseek-harness\konai\release-payload\SHA2SUMS.txt`
+4. 确认三个资产均出现且大小正确，然后 「Publish release」。
+5. （可选）校验和核对：
+   ```powershell
+   Get-FileHash -Algorithm SHA256 "Konai Setup 1.0.0.exe","Konai-portable-1.0.0-x64.exe"
+   ```
+   与 `SHA2SUMS.txt` 比对。
+
+### 6.3 需要用户提供的信息（如需 Agent 代做上传）
+
+- 对 `hanasakis/Konai` 有写权限的 token，或确认由用户本人在网页操作；
+- 若希望仓库位于其他命名空间（如 `konai/konai`），请提供组织/仓库 URL；
+- 正常网络（本环境 `git push` 与 `uploads.github.com` 受限）。
+
+> 注：GitHub 上的 `docs/stage5-acceptance-report.md` 为 §6 增补前的版本；本地最新版见 `E:\deepseek-harness\konai\docs\stage5-acceptance-report.md`。

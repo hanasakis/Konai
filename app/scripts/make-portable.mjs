@@ -12,5 +12,5 @@ if (!fs.existsSync(unpacked)) { console.error('win-unpacked not found; run npm r
 const launcher = path.join(dist, 'Konai-portable.cmd')
 fs.writeFileSync(launcher, '@echo off\r\nstart "" "%~dp0win-unpacked\\Konai.exe" %*\r\n')
 const readme = path.join(dist, 'PORTABLE.txt')
-fs.writeFileSync(readme, 'Konai portable launcher\r\nRun Konai-portable.cmd (or win-unpacked\\Konai.exe).\r\nNo installation, no activation, no telemetry.\r\n')
+fs.writeFileSync(readme, 'Konai portable launcher\r\nRun Konai-portable.cmd (or win-unpacked\\Konai.exe).\r\nNo installation or activation.\r\n')
 console.log('portable launcher:', launcher)

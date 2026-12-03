@@ -135,7 +135,10 @@ export function slugify(text: string): string {
 export function resolveAsset(src: string, docDir: string): string {
   if (!src) return ''
   if (/^(https?:|data:|file:|konai-file:)/i.test(src)) return src
-  if (src.startsWith('/')) return 'konai-file://' + src
-  const base = docDir.replace(/\\/g, '/')
-  return 'konai-file://' + (base ? base.replace(/\/?$/, '/') : '') + src.replace(/^\.\//, '')
+  const ref = src.replace(/\\/g, '/')
+  const base = docDir.replace(/\\/g, '/').split('/').map((part, i) =>
+    i === 0 && /^[a-z]:$/i.test(part) ? part : encodeURIComponent(part)).join('/')
+  const path = /^(?:\/|[a-z]:\/)/i.test(ref) ? ref : (base ? base.replace(/\/?$/, '/') : '/') + ref.replace(/^\.\//, '')
+  // A drive belongs in the URL path (///E:/...), never in its hostname (//E:/...).
+  return 'konai-file:' + (path.startsWith('//') ? path : '//' + (path.startsWith('/') ? '' : '/') + path)
 }

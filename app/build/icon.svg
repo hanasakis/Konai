@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Konai strawberry</title>
+  <desc id="desc">An upright pink strawberry with a green star of leaves, a cream sticker edge and a coloured-pencil finish.</desc>
+  <defs>
+    <path id="fruit" d="M128 67C109 53 84 51 65 60C41 70 28 91 29 118C30 149 51 181 76 206C95 225 113 239 128 239C143 239 161 225 180 206C205 181 226 149 227 118C228 92 215 70 191 60C172 51 147 53 128 67Z"/>
+    <path id="crown" d="M118 54C108 42 91 36 79 37C80 48 86 58 95 64C80 65 69 71 62 81C79 86 97 84 112 77C113 88 119 98 128 105C137 98 143 87 144 77C158 85 178 86 194 81C187 71 175 65 160 63C169 56 176 46 177 36C162 36 146 43 137 54C138 42 136 29 131 19Q127 13 123 19C119 27 118 43 118 54Z"/>
+    <linearGradient id="blush" x1="0%" y1="0%" x2="55%" y2="100%">
+      <stop stop-color="#ffbbb1"/><stop offset=".52" stop-color="#ff9796"/><stop offset="1" stop-color="#f47f89"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="45%" y1="0%" x2="50%" y2="100%">
+      <stop stop-color="#d6df94"/><stop offset="1" stop-color="#a1c079"/>
+    </linearGradient>
+    <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".34" numOctaves="2" seed="23" result="paper"/>
+      <feDisplacementMap in="SourceGraphic" in2="paper" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .86  0 0 0 2.2 -.98"/></filter>
+    <clipPath id="silhouette"><use href="#fruit"/><use href="#crown"/></clipPath>
+    <style>
+      @media(max-width:32px){.texture,.fine{display:none}.ink{filter:none}.pip{stroke:#b45060;stroke-width:10}}
+    </style>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#fff9df" stroke="#fff9df" stroke-width="15"><use href="#fruit"/><use href="#crown"/></g>
+    <g class="ink" filter="url(#crayon)">
+      <use href="#fruit" fill="url(#blush)" stroke="#cf7077" stroke-width="5.5"/>
+      <path class="fine" d="M45 116Q45 96 57 86" fill="none" stroke="#ffe0c4" stroke-width="8"/>
+      <g class="pip" fill="none" stroke="#c86570" stroke-width="8.5">
+        <path d="M72 104l3 6m104-6-3 6M100 127l2 7m54-7-2 7M67 143l3 6m117-6-3 6M127 151v7m-32 13 2 6m64-6-2 6M128 197v6"/>
+      </g>
+      <use href="#crown" fill="url(#leaf)" stroke="#829961" stroke-width="5"/>
+    </g>
+    <g class="texture" clip-path="url(#silhouette)" opacity=".43"><rect x="20" y="10" width="216" height="237" filter="url(#grain)"/></g>
+  </g>
+</svg>

@@ -1,11 +1,32 @@
+/* Original Konai theme: a narrow editorial column and ink-blue details. */
 :root {
-  --konai-bg: #ffffff; --konai-text: #333333; --konai-text-muted: #888888;
-  --konai-border: #e8e8e8; --konai-side-bg: #fafafa; --konai-side-hover: #f0f0f0;
-  --konai-active: #268bd2; --konai-code-bg: #f7f7f7; --konai-code-text: #333333;
-  --konai-quote-border: #cccccc; --konai-quote-bg: #fafafa; --konai-link: #268bd2;
-  --konai-font: "Helvetica Neue", Helvetica, Arial, "Microsoft YaHei", sans-serif;
-  --konai-mono: "Menlo", "Consolas", monospace;
-  --konai-content-width: 720px; --konai-line-height: 1.65; --konai-font-size: 16px;
-  --konai-titlebar-bg: #ffffff;
+  color-scheme: light;
+  --konai-bg: #ffffff;
+  --konai-text: #292d35;
+  --konai-text-muted: #696f7a;
+  --konai-side-bg: #f4f5f7;
+  --konai-side-hover: #e9ecf1;
+  --konai-surface: #f7f8fa;
+  --konai-surface-raised: #ffffff;
+  --konai-border: #dce0e7;
+  --konai-border-strong: #a5aebd;
+  --konai-divider: #e9ebef;
+  --konai-active: #4d6487;
+  --konai-selected-bg: #e7ecf4;
+  --konai-focus-ring: #58759c;
+  --konai-code-bg: #f3f5f8;
+  --konai-code-text: #3d4758;
+  --konai-quote-border: #a3b0c2;
+  --konai-quote-bg: #f5f7fa;
+  --konai-link: #496182;
+  --konai-selection: rgb(100 132 171 / 20%);
+  --konai-scrollbar: #c4cbd5;
+  --konai-scrollbar-hover: #939fb0;
+  --konai-syntax-heading: #4d6487;
+  --konai-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --konai-content-width: 720px;
+  --konai-font-size: 17px;
+  --konai-line-height: 1.85;
+  --konai-heading-weight: var(--konai-weight-bold);
+  --konai-tracking-heading: -0.035em;
 }
-.cm-konai-h1, .cm-konai-h2, .cm-konai-h3, .cm-konai-h4, .cm-konai-h5, .cm-konai-h6 { font-weight: 700; }

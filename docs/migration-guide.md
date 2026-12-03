@@ -75,3 +75,10 @@ Konai 列取自 `app/src/renderer/components/MenuBar.tsx` 与 `app/src/renderer/
 - `keyBinding` 自定义尚未实现。
 
 > 以上冲突/缺口已记入 `docs/stage5-acceptance-report.md` 的「未能验证/已知问题」。
+
+## v1.1.0 快捷键变更
+
+- 删除线：`Ctrl+Shift+S` → **`Ctrl+Alt+S`**（原与「另存为」冲突）。
+- 打印：`Ctrl+P` → **`Ctrl+Shift+P`**（原与 Quick Open 冲突）。
+- 新增：**首选项** `Ctrl+,`。
+- Quick Open 保持 `Ctrl+P`；另存为保持 `Ctrl+Shift+S`。

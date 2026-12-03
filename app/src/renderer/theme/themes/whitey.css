@@ -1,10 +1,29 @@
+/* Original Konai theme: neutral porcelain with near-monochrome controls. */
 :root {
-  --konai-bg: #fdfdfd; --konai-text: #3f3f3f; --konai-text-muted: #9a9a9a;
-  --konai-border: #eeeeee; --konai-side-bg: #fbfbfb; --konai-side-hover: #f2f2f2;
-  --konai-active: #4a90d9; --konai-code-bg: #f6f6f6; --konai-code-text: #3f3f3f;
-  --konai-quote-border: #e0e0e0; --konai-quote-bg: #fbfbfb; --konai-link: #4a90d9;
-  --konai-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-  --konai-mono: "Consolas", "Courier New", monospace;
-  --konai-content-width: 820px; --konai-line-height: 1.75; --konai-font-size: 16px;
-  --konai-titlebar-bg: #fdfdfd;
+  color-scheme: light;
+  --konai-bg: #ffffff;
+  --konai-text: #30302e;
+  --konai-text-muted: #70706c;
+  --konai-side-bg: #f8f8f6;
+  --konai-side-hover: #efefec;
+  --konai-surface: #fafaf8;
+  --konai-surface-raised: #ffffff;
+  --konai-border: #e0e0da;
+  --konai-border-strong: #adada4;
+  --konai-divider: #ecece7;
+  --konai-active: #5b6158;
+  --konai-selected-bg: #e9ece6;
+  --konai-focus-ring: #6e7767;
+  --konai-code-bg: #f5f5f1;
+  --konai-code-text: #46483f;
+  --konai-quote-border: #b5b8ac;
+  --konai-quote-bg: #f8f8f4;
+  --konai-link: #545f4b;
+  --konai-selection: rgb(137 147 123 / 22%);
+  --konai-scrollbar: #cdcdc5;
+  --konai-scrollbar-hover: #a2a297;
+  --konai-syntax-heading: #545f4b;
+  --konai-content-width: 820px;
+  --konai-font-size: 16px;
+  --konai-line-height: 1.9;
 }
