@@ -1,19 +1,23 @@
-# Konai 2.0.0
+# Konai 2.0.1
 
 Konai 是一款免费的 Windows x64 本地 Markdown 编辑器。打开就能写，点击正文可编辑 Markdown 标记，移开光标即可看到排版。笔记保存在你选定的 `.md` 文件里。
 
 ## 选择运行方式
 
-[GitHub Releases · v2.0.0](https://github.com/hanasakis/Konai/releases/tag/v2.0.0) 提供以下两个文件，按需下载一个：
+[GitHub Releases · v2.0.1](https://github.com/hanasakis/Konai/releases/tag/v2.0.1) 提供以下两个文件，按需下载一个：
 
 | 需要什么 | 使用哪个文件 |
 | --- | --- |
-| 安装到电脑、使用开始菜单或资源管理器的“打开方式” | [Konai-Setup-2.0.0-x64.exe](https://github.com/hanasakis/Konai/releases/download/v2.0.0/Konai-Setup-2.0.0-x64.exe)，双击后按向导安装。 |
-| 无需安装，直接运行 | [Konai-portable-2.0.0-x64.exe](https://github.com/hanasakis/Konai/releases/download/v2.0.0/Konai-portable-2.0.0-x64.exe)，双击即可。 |
+| 安装到电脑、使用开始菜单或资源管理器的“打开方式” | [Konai-Setup-2.0.1-x64.exe](https://github.com/hanasakis/Konai/releases/download/v2.0.1/Konai-Setup-2.0.1-x64.exe)，双击后按向导安装。 |
+| 无需安装，直接运行 | [Konai-portable-2.0.1-x64.exe](https://github.com/hanasakis/Konai/releases/download/v2.0.1/Konai-portable-2.0.1-x64.exe)，双击即可。 |
 
-需要通过包管理器下载时，可从 [GitHub Packages](https://github.com/hanasakis/Konai/packages) 获取 npm 包 `@hanasakis/konai@2.0.0`（源：`https://npm.pkg.github.com`）。包中附带与 Releases 相同的 Windows 免安装程序。
+需要通过包管理器下载时，可从 [GitHub Packages](https://github.com/hanasakis/Konai/packages) 获取 npm 包 `@hanasakis/konai@2.0.1`（源：`https://npm.pkg.github.com`）。包中附带与 Releases 相同的 Windows 免安装程序。
 
-安装版把 Konai 加入“打开方式”候选。想让双击 `.md` 打开它，可在 Windows 的“打开方式”中自行设为默认。便携版也可以从 PowerShell 打开指定文档，例如 `& '.\Konai-portable-2.0.0-x64.exe' 'D:\笔记\第一篇.md'`。需要第二个窗口时，在应用中按 `Ctrl+Shift+N`。
+安装版把 Konai 加入“打开方式”候选。想让双击 `.md` 打开它，可在 Windows 的“打开方式”中自行设为默认。便携版也可以从 PowerShell 打开指定文档，例如 `& '.\Konai-portable-2.0.1-x64.exe' 'D:\笔记\第一篇.md'`。需要第二个窗口时，在应用中按 `Ctrl+Shift+N`。
+
+## 侧栏查找
+
+选择“视图 → 侧边栏”。在“文件”或“大纲”列表滚到顶部后，再向上滚一下，即可输入关键词。文件页按文件名查找当前文件夹及子目录，没有打开文件夹时查找当前和最近文件；大纲页只筛选当前笔记里的标题。点结果即可打开文件或跳到标题。搜索框为空时向下滚即可收起，也可以按 Esc 或点 ×。键盘操作时，将焦点放在侧栏内并按 Ctrl+F 可进入同一查找框。
 
 ## 写第一篇笔记
 

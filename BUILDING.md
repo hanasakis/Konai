@@ -34,6 +34,6 @@ npm run verify:licenses
 npm run dist
 ```
 
-`app\dist\` 将包含 `Konai-Setup-2.0.0-x64.exe`（安装版）和 `Konai-portable-2.0.0-x64.exe`（单文件便携版）。如只需调试解包后的程序，可在 `app` 目录运行 `npm run dist:dir`，再打开 `dist\win-unpacked\Konai.exe`。完整打包配置见 [electron-builder.yml](app/electron-builder.yml)。
+`app\dist\` 将包含 `Konai-Setup-2.0.1-x64.exe`（安装版）和 `Konai-portable-2.0.1-x64.exe`（单文件便携版）。如只需调试解包后的程序，可在 `app` 目录运行 `npm run dist:dir`，再打开 `dist\win-unpacked\Konai.exe`。完整打包配置见 [electron-builder.yml](app/electron-builder.yml)。
 
 安装、同版本重装和卸载在一次性 Windows Sandbox 中验收；[沙盒内测试脚本](app/tests/windows-installer-guest.ps1)会为测试用户写入文件关联并安装、卸载程序，仅供沙盒使用。已验证范围见[版本说明](release-notes.md)。净室记录和依赖许可见[资源来源](ASSET_PROVENANCE.md)与[第三方许可](app/THIRD_PARTY_LICENSES.md)。

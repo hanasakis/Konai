@@ -52,6 +52,13 @@ body { margin: 0; overflow: hidden; }
 .konai-sidebar-tab.active::after { content: ''; position: absolute; bottom: -1px; height: 2px; width: 24px; border-radius: 2px; background: var(--konai-active); }
 .konai-sidebar-tools { display: flex; align-items: center; gap: var(--konai-space-1); padding: var(--konai-space-3); flex: none; }
 .konai-sidebar-tools .spacer { flex: 1; }
+.konai-sidebar-find { display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid var(--konai-divider); }
+.konai-sidebar-find input { flex: 1; min-width: 0; }
+.konai-sidebar-find input::-webkit-search-cancel-button { display: none; }
+.konai-sidebar-find button { padding: 2px; font-size: 18px; }
+.konai-file-list, .konai-outline-list { overscroll-behavior-y: contain; }
+button.konai-file-match { width: 100%; text-align: left; background: transparent; color: inherit; font: inherit; border: 0; border-left: 2px solid transparent; }
+.konai-file-match .meta { max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .konai-icon-btn { display: inline-grid; place-items: center; border: 1px solid transparent; background: transparent; color: var(--konai-text-muted); border-radius: var(--konai-radius-md); min-width: 28px; min-height: 28px; padding: 4px 6px; cursor: pointer; font-size: var(--konai-font-sm); line-height: 18px; }
 .konai-icon-btn:hover { background: var(--konai-side-hover); color: var(--konai-text); }
 /* Original SVG masks affect visual glyphs only; text and titles remain intact. */

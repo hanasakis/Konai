@@ -1,12 +1,13 @@
 
-import React, { useEffect, useRef, useState } from 'react'
-import { FileEntry } from '@shared/types'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Config, FileEntry } from '@shared/types'
+import { SidebarFileMatches } from './SidebarFileMatches'
 
 interface Props {
   folder: string | null
   files: FileEntry[]
   activePath: string
-  config: any
+  config: Config
   outline: Array<{ level: number; text: string; line: number; from: number; id: string }>
   tab: 'file' | 'outline'
   onTab: (t: 'file' | 'outline') => void
@@ -40,6 +41,38 @@ export function Sidebar(props: Props) {
   const [menuFor, setMenuFor] = useState<{ path: string; x: number; y: number } | null>(null)
   const menuNode = useRef<HTMLDivElement>(null)
   const menuOwner = useRef<HTMLElement | null>(null)
+  const side = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [finding, setFinding] = useState(false)
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const headings = term ? props.outline.filter(h => h.text.toLowerCase().includes(term)) : props.outline
+  const closeFind = (restoreFocus = false) => {
+    setFinding(false)
+    setQuery('')
+    if (restoreFocus) side.current?.querySelector<HTMLButtonElement>('.konai-sidebar-tab.active')?.focus({preventScroll: true})
+  }
+
+  useLayoutEffect(() => { closeFind() }, [props.tab, props.folder, props.config.sidebarVisible])
+  useLayoutEffect(() => { if (finding) input.current?.focus({preventScroll: true}) }, [finding])
+  useEffect(() => {
+    const node = side.current
+    if (!node || creating || renaming || menuFor) return
+    const wheel = (event: WheelEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || (list.current?.scrollTop ?? 0) > 1) return
+      if (!finding && event.deltaY < 0) {
+        event.preventDefault()
+        setFinding(true)
+      } else if (finding && !query && event.deltaY > 0) {
+        event.preventDefault()
+        closeFind(document.activeElement === input.current)
+      }
+    }
+    node.addEventListener('wheel', wheel, {passive: false})
+    return () => node.removeEventListener('wheel', wheel)
+  }, [finding, query, creating, renaming, menuFor])
 
   useEffect(() => { setMenuFor(null); setCreating(null); setRenaming(null) }, [props.folder, props.tab, props.config.sidebarVisible])
 
@@ -144,11 +177,31 @@ export function Sidebar(props: Props) {
   }
 
   return (
-    <div className={'konai-sidebar' + (props.config.sidebarVisible ? '' : ' hidden')} style={{ ['--konai-sidebar-width' as any]: (props.config.sidebarWidth || 260) + 'px' }}>
+    <div ref={side} className={'konai-sidebar' + (props.config.sidebarVisible ? '' : ' hidden')} style={{ ['--konai-sidebar-width' as any]: (props.config.sidebarWidth || 260) + 'px' }}
+      onKeyDown={e => {
+        if (e.nativeEvent.isComposing || creating || renaming || menuFor) return
+        if (finding && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFind(true) }
+        else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault(); e.stopPropagation(); setFinding(true); input.current?.select()
+        }
+      }}>
       <div className="konai-sidebar-tabs" role="group" aria-label="侧栏视图">
         <button type="button" aria-pressed={props.tab === 'file'} className={'konai-sidebar-tab' + (props.tab === 'file' ? ' active' : '')} onClick={() => props.onTab('file')}>文件</button>
         <button type="button" aria-pressed={props.tab === 'outline'} className={'konai-sidebar-tab' + (props.tab === 'outline' ? ' active' : '')} onClick={() => props.onTab('outline')}>大纲</button>
       </div>
+      {finding && <div className="konai-sidebar-find" role="search" aria-label={props.tab === 'file' ? '查找文件' : '查找大纲'}>
+        <input ref={input} type="search" className="konai-input" placeholder="查找" aria-label={props.tab === 'file' ? '查找文件名' : '查找标题'}
+          value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing || !term) return
+            const first = list.current?.querySelector<HTMLButtonElement>('button.konai-file-match, button.konai-outline-item')
+            if (first && (e.key === 'Enter' || e.key === 'ArrowDown')) {
+              e.preventDefault()
+              if (e.key === 'Enter') first.click(); else first.focus()
+            }
+          }} />
+        <button type="button" className="konai-icon-btn" title="关闭查找" aria-label="关闭查找" onClick={() => closeFind(true)}>×</button>
+      </div>}
       {props.tab === 'file' ? (
         <>
           {props.folder && <div className="konai-sidebar-tools">
@@ -165,20 +218,22 @@ export function Sidebar(props: Props) {
                 onKeyDown={(e) => { if (e.key === 'Enter') submitCreate(); if (e.key === 'Escape') setCreating(null) }} />
             </div>
           ) : null}
-          <div className="konai-file-list">
-            {props.folder ? renderEntries(props.files, 0) : <div className="konai-empty"><button className="konai-btn" onClick={async () => {
+          <div className="konai-file-list" ref={list}>
+            {term ? <SidebarFileMatches folder={props.folder} activePath={props.activePath} query={term}
+              recentPaths={props.config.recentFiles.map(f => f.p)} onOpenFile={props.onOpenFile} /> :
+            props.folder ? renderEntries(props.files, 0) : <div className="konai-empty"><button className="konai-btn" onClick={async () => {
               const folder = await window.konai.app.pickFolder()
               if (folder) props.onNavigate(folder)
             }}>打开文件夹…</button></div>}
           </div>
         </>
       ) : (
-        <div className="konai-outline-list">
-          {props.outline.length ? props.outline.map((o) => (
+        <div className="konai-outline-list" ref={list}>
+          {headings.length ? headings.map((o) => (
             <button type="button" key={o.id + o.line} className={'konai-outline-item konai-outline-h' + o.level} onClick={() => props.onJumpLine(o.line)} title={o.text}>
               {o.text}
             </button>
-          )) : <div className="konai-empty">无标题</div>}
+          )) : <div className="konai-empty" role="status">{term ? '没有匹配的标题' : '无标题'}</div>}
         </div>
       )}
     </div>

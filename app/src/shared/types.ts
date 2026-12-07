@@ -119,7 +119,7 @@ export const DEFAULT_CONFIG: Config = {
   sortAsc: true,
   groupByFolder: true,
   sidebarWidth: 260,
-  sidebarVisible: false,
+  sidebarVisible: true,
   sidebarTab: 'file',
   highlight: false,
   superscript: false,

@@ -442,7 +442,7 @@ export function App() {
           onNewFolder={async (dir, name) => { await K().fs.newFolder(dir, name); refreshFiles() }}
           onRename={async (oldP, newP) => { await K().fs.rename(oldP, newP); refreshFiles() }}
           onDelete={async (paths) => { const r = await K().fs.trash(paths); if (r && r.undoId) { lastUndoRef.current = r.undoId; showToast('已删除', '撤销', async () => { await K().fs.undoTrash(r.undoId); lastUndoRef.current = ''; refreshFiles(); showToast('已撤销删除') }) } else showToast('已删除'); refreshFiles() }}
-          onJumpLine={(ln) => { const ed = editorRef.current; if (ed) { const line = ed.view.state.doc.line(Math.min(ln + 1, ed.view.state.doc.lines)); ed.view.dispatch({ selection: { anchor: line.from } }); ed.focus() } }}
+          onJumpLine={(ln) => { const ed = editorRef.current; if (ed) { const line = ed.view.state.doc.line(Math.min(ln + 1, ed.view.state.doc.lines)); ed.view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true }); ed.focus() } }}
         />
         <div className={'konai-editor-wrap' + (focusMode ? ' focus-mode' : '') + (typewriterMode ? ' typewriter-mode' : '')}>
           <div className="konai-tabs" role="group" aria-label="打开的文档">

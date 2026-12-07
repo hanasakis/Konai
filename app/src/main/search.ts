@@ -1,5 +1,6 @@
 
 import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
 import { join, basename, extname } from 'node:path'
 import { QuickOpenItem, SearchResult } from '@shared/types'
 
@@ -71,6 +72,32 @@ export function quickOpen(query: string, root: string): QuickOpenItem[] {
   }
   items.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
   return items.slice(0, 100)
+}
+
+export async function findFileNames(query: string, root: string, includeHidden: boolean, visible: (name: string) => boolean): Promise<QuickOpenItem[]> {
+  const needle = query.trim().toLowerCase()
+  if (!root || !needle) return []
+  const todo = [root]
+  const matches: QuickOpenItem[] = []
+  for (let visited = 0; todo.length && visited < 20000 && matches.length < 100; visited++) {
+    const dir = todo.pop()!
+    const entries = await readdir(dir, { withFileTypes: true }).catch(error => {
+      if (dir === root) throw error
+      return []
+    })
+    for (const entry of entries) {
+      const { name } = entry
+      if (!includeHidden && name.startsWith('.')) continue
+      const path = join(dir, name)
+      if (entry.isDirectory()) {
+        if (!SKIP.has(name)) todo.push(path)
+      } else if (entry.isFile() && name.toLowerCase().includes(needle) && visible(name)) {
+        matches.push({ path, dir, name, score: 0 })
+        if (matches.length === 100) break
+      }
+    }
+  }
+  return matches.sort((a, b) => a.name.localeCompare(b.name) || a.dir.localeCompare(b.dir))
 }
 
 export function globalSearch(query: string, root: string, opts: { regex?: boolean; caseSensitive?: boolean; wholeWord?: boolean; fileNameFilter?: string; max?: number } = {}): SearchResult[] {

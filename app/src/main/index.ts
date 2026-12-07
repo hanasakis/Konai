@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync, mkdirSync, statSync } from 'node:fs'
 import { isDocumentFile } from '@shared/documentFiles'
 import {
-  listDir, readFileSnapshot, writeFileAtomic, newFile, newFolder, renamePath, movePaths,
+  listDir, isVisibleFile, readFileSnapshot, writeFileAtomic, newFile, newFolder, renamePath, movePaths,
   trashPaths, undoTrash, watchWorkspace, saveDraft, listDrafts, readDraft, clearDraft,
   draftsDir, emptyTrashBackup,
 } from './fs'
 import { loadConfig, getConfig, saveConfig, addRecentFile, addRecentFolder, confDir } from './config'
-import { quickOpen, globalSearch } from './search'
+import { quickOpen, findFileNames, globalSearch } from './search'
 import { copyPastedImages, storePastedImage } from './pastedImages'
 import { printPdf, printHtml, writeTextFile, detectPandoc, captureImage, exportDocx, openPath, showItemInFolder, openExternal, withExportHtml } from './export'
 import { DocSnapshot, ExportPdfOptions, ExportDocxOptions, ExportImageOptions, Config } from '@shared/types'
@@ -130,7 +130,11 @@ function registerIpc(): void {
   ipcMain.handle('fs:clearDraft', (_e, path: string) => { clearDraft(path); return { ok: true } })
   ipcMain.handle('fs:draftsDir', () => draftsDir())
 
-  ipcMain.handle('fs:quickOpen', (_e, query: string, root: string) => quickOpen(query, root))
+  ipcMain.handle('fs:quickOpen', (_e, query: string, root: string, basenameOnly?: boolean) => {
+    if (!basenameOnly) return quickOpen(query, root)
+    const config = getConfig()
+    return findFileNames(query, root, config.showHiddenFiles, name => isVisibleFile(name, config))
+  })
   ipcMain.handle('fs:search', (_e, query: string, root: string, opts: any) => globalSearch(query, root, opts))
 
   ipcMain.handle('export:writeHtml', (_e, path: string, html: string) => { writeTextFile(path, html); return { path } })

@@ -2,7 +2,7 @@
 param([ValidateSet('Prepare','Install','CheckInstalled','Reinstall','CheckReinstalled','Uninstall','CheckUninstalled')][string]$Phase)
 $ErrorActionPreference = 'Stop'
 if ($env:USERNAME -ne 'WDAGUtilityAccount' -or (Get-CimInstance Win32_ComputerSystem).Model -notmatch 'Virtual Machine') { exit 90 }
-$runner = 'C:\KonaiTestInput\Konai-Setup-2.0.0-x64.exe'
+$runner = 'C:\KonaiTestInput\Konai-Setup-2.0.1-x64.exe'
 $testArea = Join-Path $env:LOCALAPPDATA 'KonaiInstallerFixture'
 $doc = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Konai test notes\working document.md'
 $profileDir = Join-Path $env:APPDATA 'Konai'
@@ -71,7 +71,7 @@ try {
     {$_ -in 'CheckInstalled','CheckReinstalled'} {
       CheckAssociations $true
       $entries = @(Entry)
-      Check ($entries.Count -eq 1 -and $entries[0].DisplayVersion -eq '2.0.0') 40 'Invalid uninstall entry or version'
+      Check ($entries.Count -eq 1 -and $entries[0].DisplayVersion -eq '2.0.1') 40 'Invalid uninstall entry or version'
       $openCommand = (Get-Item "$classes\$progId\shell\open\command").GetValue('')
       Check ($openCommand -match '^"([^"]+)" "%1"$') 41 'Executable or argument missing quotes'
       $exe = [regex]::Match($openCommand,'^"([^"]+)"').Groups[1].Value

@@ -12,6 +12,15 @@ export function isTextFile(name: string): boolean {
   return /\.(md|markdown|mmd|mkd|mdwn|mdown|mdx|mdtxt|mdtext|apib|rmarkdown|rmd|qmd|txt|text|json|ya?ml|toml|ini|log|csv)$/i.test(name)
 }
 
+export function isVisibleFile(name: string, cfg: Config): boolean {
+  if (!cfg.showAllFiles && !isTextFile(name)) return false
+  if (!cfg.fileFilter) return true
+  const pats = cfg.fileFilter.split(',').map((s) => s.trim()).filter(Boolean)
+  const included = pats.some((p) => !p.startsWith('!') && globMatch(p, name))
+  const excluded = pats.some((p) => p.startsWith('!') && globMatch(p.slice(1), name))
+  return !excluded && (!pats.some((p) => !p.startsWith('!')) || included)
+}
+
 export function listDir(path: string, cfg: Config): FileEntry[] {
   let raw: string[] = []
   try { raw = readdirSync(path) } catch { return [] }
@@ -25,13 +34,7 @@ export function listDir(path: string, cfg: Config): FileEntry[] {
     if (st.isDirectory()) {
       entries.push({ name, path: full, isDir: true, size: 0, mtime: st.mtimeMs, birthtime: st.birthtimeMs })
     } else {
-      if (!cfg.showAllFiles && !isTextFile(name)) continue
-      if (cfg.fileFilter) {
-        const pats = cfg.fileFilter.split(',').map((s) => s.trim()).filter(Boolean)
-        const included = pats.some((p) => !p.startsWith('!') && globMatch(p, name))
-        const excluded = pats.some((p) => p.startsWith('!') && globMatch(p.slice(1), name))
-        if (excluded || (pats.some((p) => !p.startsWith('!')) && !included)) continue
-      }
+      if (!isVisibleFile(name, cfg)) continue
       entries.push({ name, path: full, isDir: false, size: st.size, mtime: st.mtimeMs, birthtime: st.birthtimeMs })
     }
   }
